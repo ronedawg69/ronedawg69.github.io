@@ -72,3 +72,7 @@ Lesson 5 answers and assessment follow.
 ## Lesson 6 completion: 2026-10-03
 
 Ronan supplied a browser screenshot with the server scenario selected and **Server replied!** / **1440 seconds** displayed. Independent weather remained visible. Combined with live HTTP checks and verified PR #28 merge/Pages workflow, this closes the hosted synthetic preview. Lesson 6 is complete; no unresolved corrective concept gate remains. Lesson 7 has not started and must begin with protected Strava access planning, not immediate real-data publication.
+
+## Google Health access concept check (2026-12-01)
+
+Ronan explained that the Worker checks who is accessing the dashboard and whether they are authorized. He correctly answered that signing in is insufficient to fetch sleep records without Google granting the Worker sleep access.

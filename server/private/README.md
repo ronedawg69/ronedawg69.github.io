@@ -1,0 +1,18 @@
+# Private Cycle Signals sleep view
+
+This Worker serves a signed-in owner's last 14 London calendar days of main sleep. The table shows wake dates and minutes asleep. The public Cycle Signals demo uses its existing synthetic Worker. Ride import and comparison are separate work.
+
+## Configure and verify
+
+1. Deploy this directory as a separate Worker with `npx wrangler deploy --config server/private/wrangler.jsonc` from the repository root. Before setting Google credentials, use the private Worker's **Access** tab to protect **All traffic** with an allow policy for your email only.
+2. In Google Cloud, enable the Google Health API and configure your own web OAuth client with the Playground redirect URI. Use Google's [OAuth Playground codelab](https://developers.google.com/health/codelabs/make-your-first-api-call-using-oauth2-playground) with the read-only scope `https://www.googleapis.com/auth/googlehealth.sleep.readonly`. Use the Google account that holds the synced sleep data. Exchange the code for a refresh token. If Google expires a testing grant, repeat consent and replace the token.
+3. In the private Worker's **Settings → Variables and Secrets**, add `CYCLE_SIGNALS_OWNER_EMAIL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REFRESH_TOKEN` as secrets. Keep these values out of source and chat.
+4. Open the private Worker URL in a signed-out window and verify it requires sign-in. Sign in as the allowed owner and verify the table against the Google Health app. Check the public demo separately.
+
+## Data handling
+
+The browser sends its sign-in session to Cloudflare and receives wake dates and durations. The Worker sends the OAuth client credentials and refresh token to Google's token endpoint, then the access token and date range to Google Health. It processes the response in request memory and serves the summary with `Cache-Control: private, no-store`. It has no database, analytics, scheduled polling, or application logs. Provider and platform account retention policies still apply.
+
+Each authorized page load makes one token request and at most eight sleep requests, each with an eight-second timeout. The page refresh is manual. To disable access to Google Health, remove the Worker refresh token and revoke the Google grant. Do not enable paid features for this setup.
+
+Run the controlled checks with `node tests/google-health-sleep.mjs`. These checks use fictional responses. Live identity, consent, and account data require deployment and the owner's verification.
