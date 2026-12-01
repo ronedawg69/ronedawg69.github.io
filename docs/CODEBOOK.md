@@ -403,3 +403,7 @@ Dashboard production URL enablement is matched by `workers_dev: true`; version p
 ### Lesson 6 verification boundary
 
 Opening `/api/dashboard` verifies a direct data reply. A successful dashboard server selection additionally verifies that its browser request and renderer work together. Ronan's 2026-10-03 screenshot supplies that end-to-end evidence for the invented-data path. It does not establish login, authorization, real-provider access, or an independent network audit. Current evidence is maintained in the application tracker.
+
+### Google Health sleep and private Worker (2026-12-01)
+
+Google documents a read-only sleep scope and a reconciled stream that identifies the main sleep session. The sleep summary provides minutes asleep. The Fitbit app's Sleep Score was not verified as an API field. Cloudflare documents owner-restricted access on a separate Worker and authenticated identity via the Worker context. See the [sleep guide](https://developers.google.com/health/data-types/sleep), [scopes](https://developers.google.com/health/scopes), and [Cloudflare Worker Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/).
