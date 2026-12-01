@@ -4,7 +4,7 @@ See [current status](APPLICATION_TRACKER.md#current-status), [learning outcomes]
 
 ## Single next action
 
-When Ronan requests the next lesson, teach and plan protected Strava access for Lesson 7. Explain the distinction between logging into our application and granting it scoped Strava access, then assess new concepts before implementation. Select the access mechanism, verify current first-party provider requirements and define the minimum data, retention and server-side secret boundary before connecting real records.
+Deploy and protect the private sleep Worker using the [setup guide](../server/private/README.md). Google Health consent and live verification follow. Protected Strava access remains a later lesson.
 
 ## Completed stop point
 
@@ -12,4 +12,4 @@ Lesson 6 is complete: PR #28 merged, Pages workflow succeeded, live Worker JSON/
 
 ## Boundaries
 
-Public invented data only today; no real records, provider secrets, login implementation or billing. Private real-data dashboard first; selected public insights later. Follow [AGENTS.md](../AGENTS.md). Review/merge the documentation closeout separately; its publication does not change application behavior.
+The public demo serves invented data. The private sleep Worker is merged but its deployment and owner-only login are unverified. Private real-data dashboard first; selected public insights later. Follow [AGENTS.md](../AGENTS.md). Review/merge the documentation closeout separately; its publication does not change application behavior.

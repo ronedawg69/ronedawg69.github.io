@@ -2,6 +2,14 @@
 
 ## Current status
 
+### Google Health sleep integration (2026-12-01)
+
+- [PR #36](https://github.com/ronedawg69/ronedawg69.github.io/pull/36) merged into `main` at `d568cfd663618c69bce27273a1eb5695306aeaff`, verified via GitHub and the remote main ref.
+- The private Worker and owner-access checks passed locally with fictional data. The expected private Worker URL returned HTTP 404 on an unauthenticated GET. Deployment, live sign-in and Google authorization remain unverified.
+- Follow the [private Worker setup](../server/private/README.md) to deploy and protect the Worker before configuring Google credentials.
+
+### Lesson 6 baseline (2026-10-03)
+
 - **Checked on:** 2026-10-03, GitHub integration, live HTTP checks and Ronan's browser screenshot.
 - **Verified main:** `b3dab26d1b0d54b2dc8fe57bc2302a4e72ad6223` in `ronedawg69/ronedawg69.github.io`; default branch `main`.
 - **Lesson stage:** Lessons 1–6 complete. Lesson 6's hosted synthetic request/render journey is verified by Ronan's screenshot. Lesson 7 has not started; no further Lesson 6 concept gate is needed.
