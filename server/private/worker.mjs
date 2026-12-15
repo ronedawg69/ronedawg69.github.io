@@ -93,7 +93,10 @@ select:focus-visible,#retry:focus-visible{outline:2px solid var(--mint)}
 #calendar{margin:26px 0 18px}
 .chart{display:grid;gap:clamp(2px,.2vw,3px);align-items:center;font-size:12px;color:var(--muted)}
 .chart+.chart{margin-top:17px}
-.month{white-space:nowrap;overflow:visible;padding-bottom:6px}
+.month{white-space:nowrap;overflow:visible}
+.month-mean{color:var(--mint);font-size:clamp(10px,1.1vw,12px);font-weight:550;white-space:nowrap;padding-bottom:6px}
+.month-mean.empty{color:#849494}
+@media(max-width:860px){.month-mean{font-size:10px;letter-spacing:-.03em}}
 .avg{text-align:right;color:#d3d6e4;font-size:11px}
 .cell{display:block;position:relative;width:100%;height:clamp(17px,1.78vw,23px);padding:0;border:none;border-radius:3px;cursor:pointer;touch-action:manipulation}
 .cell.bar{background:var(--tone);overflow:hidden}
@@ -233,10 +236,11 @@ function highlight(key) {
   }
 }
 function draw() {
-  const values = [], byDay = weekdays.map(()=>[]);
+  const values = [], byDay = weekdays.map(()=>[]), byMonth = Array.from({length:12},()=>[]);
   let last;
   for(const [key,m] of dates) if(Number(key.slice(0,4))===year) {
     values.push(m);byDay[axis(key)].push(m);
+    byMonth[Number(key.slice(5,7))-1].push(m);
     if(!last || key>last)last=key;
   }
   const pct=values.length?Math.round(values.filter(v=>v>=480).length*100/values.length)+"%":"—";
@@ -259,15 +263,26 @@ function draw() {
       const item=document.createElement("span");
       item.textContent=text;item.className=cls;
       item.style.gridColumn=col;item.style.gridRow=row;chart.append(item);
+      return item;
     }
     weekdays.forEach((d,i)=>{
-      label(d,1,i+2,"row"+i+(i>=5?" weekend":""));
-      if(!small)label(mean(byDay[i]),cols+2,i+2,"avg row"+i);
+      label(d,1,i+3,"row"+i+(i>=5?" weekend":""));
+      if(!small)label(mean(byDay[i]),cols+2,i+3,"avg row"+i);
     });
-    if(!small)label("Avg",cols+2,1,"month avg");
+    label("Avg",1,2,"month-mean");
+    if(!small)label("Avg",cols+2,2,"month-mean avg");
     for(let ms=start;ms<end;ms+=dayMs){
       const key=iso(ms), col=Math.floor((ms-origin)/(7*dayMs))+2;
-      if(key.endsWith("-01"))label(fmt(new Date(ms),{month:"short"}).slice(0,3),col,1,"month mon"+Number(key.slice(5,7)));
+      if(key.endsWith("-01")){
+        const index=Number(key.slice(5,7))-1, logged=byMonth[index];
+        const name=fmt(new Date(ms),{month:"long"});
+        const mark=" mon"+(index+1);
+        label(name.slice(0,3),col,1,"month"+mark);
+        const average=cursor?"…":mean(logged);
+        const item=label(average,col,2,"month-mean"+mark+(logged.length?"":" empty"));
+        item.title=name+" · "+(cursor?"Loading history":logged.length?average+" average across "+logged.length+" recorded "+(logged.length===1?"night":"nights"):"No recorded nights");
+        item.setAttribute("aria-label",item.title);
+      }
       const future=key>today, m=dates.get(key);
       const cell=document.createElement(future?"span":"button");
       cell.className="cell "+(future?"future":m==null?"missing":"c"+band(m));
@@ -275,7 +290,7 @@ function draw() {
       if(ms>=start+7*dayMs && dateNumber<=7)cell.classList.add("edge");
       if(ms>start && dateNumber===1 && axis(ms)!==0)cell.classList.add("turn");
       if(!future && m!=null)paintBar(cell,m);
-      cell.id="d"+key;cell.style.gridRow=axis(ms)+2;cell.style.gridColumn=col;
+      cell.id="d"+key;cell.style.gridRow=axis(ms)+3;cell.style.gridColumn=col;
       if(!future){
         cell.setAttribute("aria-label",describe(key));
         cell.tabIndex=key===(chosen||last||today)?0:-1;
