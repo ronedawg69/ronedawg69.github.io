@@ -75,117 +75,139 @@ function showSleep(packet,today,nonce) {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10121c"><title>Sleep calendar · Cycle Signals</title>
 <style>
-*{box-sizing:border-box} :root{color-scheme:dark;--ink:#faf6ef;--gold:#f5d898;--muted:#b0b4cb;--line:#ffffff1c}
-body{margin:0;background:radial-gradient(ellipse 740px 470px at 72% 0,#252748,transparent),#10121c;color:var(--ink);font:14px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-main{max-width:1010px;margin:auto;padding:0 32px 56px}
-nav,.intro,.tools,.legend,.month-head,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
-nav{height:72px;border-bottom:1px solid var(--line);font-size:12px}
-a{color:var(--ink);text-decoration:none}a:hover{color:var(--gold)}
-nav a{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.04em}
-nav span,small,.tag,.week{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
-nav span:before{content:"";display:inline-block;background:#91deca;width:6px;height:6px;border-radius:50%;margin:0 8px 1px 0}
-.intro{padding:32px 0 24px}.tag{color:var(--gold)}h1,h2,p{margin:0}
-h1{font:normal clamp(39px,6.2vw,72px)/1.1 Georgia,serif;letter-spacing:-.055em;margin:7px 0}
-.sky{width:29%;max-width:250px;height:auto;flex:none}
-#status,footer,.month-head p,.legend{font-size:12px;color:var(--muted)}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);padding:19px 0;border-block:1px solid var(--line)}
-.stats div+div{border-left:1px solid var(--line);padding-left:clamp(12px,4vw,50px)}
-.stats b{display:block;font:normal clamp(24px,3.1vw,36px) Georgia,serif;letter-spacing:-.03em;margin-top:3px}
-.tools{padding:20px 0;flex-wrap:wrap}.legend{gap:8px}.scale{display:flex;gap:3px}
-i{display:inline-block;width:16px;height:13px;border-radius:3px}
-.c1{background:#2a345e}.c2{background:#445892}.c3{background:#888ed1}.c4{background:#c2afe2}.c5{background:#efbba7}.c6{background:#f9d993}
-.c3,.c4,.c5,.c6{color:#121329}
-.missing{background:repeating-linear-gradient(135deg,#171a27,#171a27 4px,#202333 4px,#202333 5px);border:1px solid var(--line);color:#969bb2}
-button,select{border:1px solid #ffffff38;border-radius:8px;background:#1b1e2f;color:var(--ink);padding:10px 13px;font:inherit;cursor:pointer}
-button:hover,select:hover{border-color:var(--gold)}:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-.month{scroll-margin-top:16px;margin-bottom:36px}.month-head{padding:10px 0}
-h2{font:normal 29px Georgia,serif;letter-spacing:-.03em}
-.week,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
-.week{padding:8px 0 10px;text-align:center}.week span:nth-child(n+6){color:var(--gold)}
-.tile{border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;justify-content:space-between;min-height:78px;box-shadow:inset 0 1px 0 #ffffff12}
-.tile time{font-size:12px;font-weight:550;opacity:.9}
-.tile strong{font-size:clamp(14px,1.9vw,21px);font-weight:600;letter-spacing:-.04em;align-self:flex-end}
-.tile:hover{outline:1px solid var(--ink);outline-offset:1px}
-.today{outline:2px solid var(--gold);outline-offset:2px}
-.future{color:#676d86;background:#151824;box-shadow:none}
-footer{border-top:1px solid var(--line);padding:20px 0}
-@media(max-width:680px){
-main{padding:0 13px 35px}nav{height:57px}.intro{padding:22px 0}.sky{width:21%}h1{font-size:clamp(31px,8.6vw,50px)}
-small,.tag,nav span,.week{font-size:9px;letter-spacing:.07em}.stats b{font-size:clamp(18px,5vw,26px)}
-.stats div+div{padding-left:9px}.stats{padding:14px 0}.week,.grid{gap:4px}
-.tile{padding:6px 2px;min-height:58px;border-radius:6px;align-items:center}
-.tile time{font-size:10px}.tile strong{align-self:center;font-size:clamp(10px,2.8vw,15px);letter-spacing:-.055em}
-.today{outline-offset:0}.tools{padding:16px 0 10px}.legend{font-size:11px;gap:5px}
-i{width:12px;height:11px}h2{font-size:24px}.month-head p,footer{font-size:11px}.month{margin-bottom:23px}select{font-size:12px}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#f5d898;--muted:#aaafc2;--line:#ffffff1c}
+body{margin:0;background:#10121c;color:#faf6ef;font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1220px;margin:auto;padding:0 clamp(14px,4vw,56px) 32px}
+nav,header,footer,.key,.legend{display:flex;align-items:center;justify-content:space-between;gap:10px}
+nav{height:70px;border-bottom:1px solid var(--line);font-size:12px}
+a{color:inherit;text-decoration:none;display:flex;align-items:center;gap:9px}
+a:hover,#detail{color:var(--gold)}
+nav span{color:var(--muted);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+header{margin:clamp(26px,6vh,68px) 0 6px}
+h1{font:normal clamp(36px,5vw,60px)/1.1 Georgia,serif;letter-spacing:-.055em;margin:0}
+select,#retry{border:1px solid #ffffff38;border-radius:7px;background:#181b28;color:inherit;padding:9px 12px;font:inherit;cursor:pointer}
+select:focus-visible,#retry:focus-visible{outline:2px solid var(--gold)}
+#stats{color:var(--muted);margin:0;font-size:14px}
+#stats b{font-weight:550;color:#f8f4ee}
+#calendar{margin:38px 0 19px}
+.chart{display:grid;gap:clamp(2px,.28vw,4px);align-items:center;font-size:12px;color:var(--muted)}
+.chart+.chart{margin-top:17px}
+.month{white-space:nowrap;overflow:visible;padding-bottom:6px}
+.avg{text-align:right;color:#d3d6e4;font-size:11px}
+.cell{display:block;position:relative;width:100%;height:clamp(23px,3.9vh,36px);padding:0;border:none;border-radius:3px;cursor:pointer;touch-action:manipulation}
+.cell:hover,.cell:focus-visible,.chosen{outline:2px solid white;outline-offset:0;z-index:1}
+.c1{background:#303e77}.c2{background:#5268ae}.c3{background:#888ed1}.c4{background:#c2afe2}.c5{background:#efbba7}.c6{background:#f9d993}
+.missing{background:repeating-linear-gradient(130deg,#1b1e2c,#1b1e2c 3px,#272b3b 3px,#272b3b 5px)}
+.future{background:#181a24;cursor:default}
+footer{flex-wrap:wrap;color:var(--muted);font-size:12px;gap:12px}
+.legend{gap:6px}.key{gap:3px}i{display:inline-block;border-radius:2px;width:13px;height:13px}
+#detail{min-height:1.5em;font-size:13px}
+#status{font-size:12px;color:var(--muted);margin:22px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+@media(max-width:740px){
+nav{height:48px}header{margin-top:20px}#calendar{margin:23px 0 15px}
+.chart{font-size:10px;gap:2px}.cell{height:clamp(17px,2.8vh,25px);border-radius:2px}
+#stats{font-size:12px}.month{padding-bottom:2px}footer{font-size:11px}#status{margin-top:14px}
 }
-</style></head><body><main id="top">
-<nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="29" height="18" fill="none" stroke="#f5d898" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><span>Private</span></nav>
-<div class="intro"><div><div class="tag">Google Health &nbsp; / &nbsp; Main sleep</div><h1>Sleep calendar</h1>
-<p id="status" role="status">Loading sleep history…</p><button id="retry" hidden>Retry history</button></div>
-<svg class="sky" viewBox="0 0 250 114" aria-hidden="true">
-<defs><linearGradient id="moon" x2=".4" y2="1"><stop stop-color="#fff4ce"/><stop offset="1" stop-color="#eead80"/></linearGradient><radialGradient id="halo"><stop stop-color="#efbb92" stop-opacity=".21"/><stop offset="1" stop-color="#efbb92" stop-opacity="0"/></radialGradient></defs>
-<circle cx="135" cy="55" r="62" fill="url(#halo)"/>
-<g fill="none" stroke="#c9bdea" stroke-width=".8" opacity=".45" transform="rotate(-14 130 56)"><ellipse cx="130" cy="56" rx="115" ry="28"/><ellipse cx="130" cy="56" rx="94" ry="44" stroke-dasharray="2 5"/></g>
-<path fill="url(#moon)" d="M148 16a40 40 0 1 0 23 64A41 41 0 0 1 148 16"/>
-<g fill="#faf1da"><path d="M63 15l2 9 8 2-8 2-2 9-2-9-8-2 8-2zm135 46 1.8 7 6 2-6 2-1.8 7-2-7-6-2 6-2z"/><circle cx="35" cy="95" r="2.7"/><circle cx="178" cy="29" r="2"/><circle cx="92" cy="83" r="1.5"/><circle cx="226" cy="16" r="1.5"/></g></svg></div>
-<div class="stats"><div><small>Average sleep</small><b id="avg">—</b></div><div><small>Nights logged</small><b id="count">—</b></div><div><small>8h or more</small><b id="eight">—</b></div></div>
-<div class="tools"><div class="legend"><span>&lt;5h</span><span class="scale" id="scale"></span><span>9h+</span> &nbsp; <i class="missing"></i> No record</div>
-<select id="jump" aria-label="Jump to month"><option value="">Jump to month</option></select></div>
-<div id="calendar"></div><noscript>Enable JavaScript to view your sleep history.</noscript>
-<footer><span>Wake dates in London time · Naps excluded</span><a href="#top">Back to top ↑</a></footer>
+</style></head><body><main>
+<nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="28" height="18" fill="none" stroke="#f5d898" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><span>Private</span></nav>
+<header><h1>Sleep calendar</h1><select id="year" aria-label="Calendar year"></select></header>
+<p id="stats"></p>
+<div id="calendar"></div>
+<footer><div id="detail" aria-live="polite"></div>
+<div class="legend"><i class="missing"></i>No record &nbsp; &lt;5h<div class="key" id="scale"></div>9h+</div></footer>
+<p id="status" role="status">Loading full history…</p><button id="retry" hidden>Retry history</button>
+<noscript>Enable JavaScript to view your sleep history.</noscript>
 <script nonce="${nonce}">
-const today = "${today}", dates = new Map(), months = new Set();
+const today = "${today}", dates = new Map();
 const $ = id => document.getElementById(id);
 const fmt = (date,options) => date.toLocaleDateString("en-GB",{timeZone:"UTC",...options});
 const duration = m => Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m";
 const mean = vals => vals.length ? duration(Math.round(vals.reduce((a,b)=>a+b,0)/vals.length)) : "—";
 const bounds = ["Under 5h","5h to under 6h","6h to under 7h","7h to under 8h","8h to under 9h","9h or more"];
 $("scale").innerHTML = bounds.map((s,i)=>'<i class="c'+(i+1)+'" title="'+s+'"></i>').join("");
-function renderMonth(key) {
-  const first = new Date(key+"-01T00:00:00Z");
-  const length = new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
-  const label = fmt(first,{month:"long",year:"numeric"});
-  let grid = "", values = [];
-  for(let n=1;n<=length;n++) {
-    const date = key+"-"+String(n).padStart(2,"0");
-    const m = dates.get(date), future = date>today;
-    const tone = future ? "future" : m==null ? "missing" : "c"+Math.min(6,Math.max(1,Math.floor(m/60)-3));
-    const full = fmt(new Date(date),{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-    const text = m!=null ? duration(m) : future ? "" : "No record";
-    if(m!=null) values.push(m);
-    const pos = n===1 ? ' style="grid-column:'+((first.getUTCDay()+6)%7+1)+'"' : "";
-    grid+='<div role="img" aria-label="'+full+' '+text+'" title="'+full+' · '+text+'" class="tile '+tone+(date===today?" today":"")+'"'+pos+'><time datetime="'+date+'">'+n+'</time><strong>'+(m!=null?text:future?"":"–")+'</strong></div>';
-  }
-  let section = $(key);
-  if(!section) {
-    section = document.createElement("section");
-    section.className="month";section.id=key;
-    const next = [...$("calendar").children].find(el=>el.id<key);
-    $("calendar").insertBefore(section,next||null);
-    months.add(key);
-    $("jump").add(new Option(label,key),[...months].sort().reverse().indexOf(key)+1);
-  }
-  section.innerHTML='<div class="month-head"><h2>'+label+'</h2><p>'+values.length+' logged · '+mean(values)+' avg</p></div><div class="week" aria-hidden="true">'+
-    ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>"<span>"+d+"</span>").join("")+'</div><div class="grid">'+grid+'</div>';
+const narrow = matchMedia("(max-width:740px)");
+const dayMs = 86400000, weekdays = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+let year = Number(today.slice(0,4)), cursor, chosen;
+const axis = date => (new Date(date).getUTCDay()+6)%7;
+const iso = ms => new Date(ms).toISOString().slice(0,10);
+const yearBox = $("year");
+function describe(key) {
+  const d = new Date(key);
+  return fmt(d,{weekday:"long",day:"numeric",month:"short",year:"numeric"})+" · "+
+    (dates.has(key)?duration(dates.get(key)):cursor?"Loading…":"No record");
 }
-let cursor;
+function highlight(key) {
+  $("calendar").querySelector(".chosen")?.classList.remove("chosen");
+  if(key) $("d"+key)?.classList.add("chosen");
+  $("detail").textContent=key?describe(key):"Select a day to see sleep time";
+}
+function draw() {
+  const values = [], byDay = weekdays.map(()=>[]);
+  let last;
+  for(const [key,m] of dates) if(Number(key.slice(0,4))===year) {
+    values.push(m);byDay[axis(key)].push(m);
+    if(!last || key>last)last=key;
+  }
+  const pct=values.length?Math.round(values.filter(v=>v>=480).length*100/values.length)+"%":"—";
+  $("stats").innerHTML="<b>"+mean(values)+"</b> average &nbsp; · &nbsp; <b>"+values.length+"</b> nights &nbsp; · &nbsp; <b>"+pct+"</b> at 8h+";
+  const small=narrow.matches, span=small?6:12;
+  const container=$("calendar");
+  container.replaceChildren();
+  for(let month=0;month<12;month+=span){
+    const start=Date.UTC(year,month,1), end=Date.UTC(year,month+span,1);
+    const origin=start-axis(start)*dayMs, cols=Math.ceil((end-origin)/(7*dayMs));
+    const chart=document.createElement("div");
+    chart.className="chart";
+    chart.style.gridTemplateColumns=(small?"25px":"38px")+" repeat("+cols+",minmax(0,1fr))"+(small?"":" 58px");
+    function label(text,col,row,cls=""){
+      const item=document.createElement("span");
+      item.textContent=text;item.className=cls;
+      item.style.gridColumn=col;item.style.gridRow=row;chart.append(item);
+    }
+    weekdays.forEach((d,i)=>{
+      label(d,1,i+2);
+      if(!small)label(mean(byDay[i]),cols+2,i+2,"avg");
+    });
+    if(!small)label("Avg",cols+2,1,"month avg");
+    for(let ms=start;ms<end;ms+=dayMs){
+      const key=iso(ms), col=Math.floor((ms-origin)/(7*dayMs))+2;
+      if(key.endsWith("-01"))label(fmt(new Date(ms),{month:"short"}).slice(0,3),col,1,"month");
+      const future=key>today, m=dates.get(key);
+      const cell=document.createElement(future?"span":"button");
+      cell.className="cell "+(future?"future":m==null?"missing":"c"+Math.min(6,Math.max(1,Math.floor(m/60)-3)));
+      cell.id="d"+key;cell.style.gridRow=axis(ms)+2;cell.style.gridColumn=col;
+      if(!future){
+        cell.setAttribute("aria-label",describe(key));
+        cell.tabIndex=key===(chosen||last||today)?0:-1;
+        cell.onpointerenter=()=>highlight(key);
+        cell.onfocus=cell.onclick=()=>{
+          container.querySelector('[tabindex="0"]')?.setAttribute("tabindex","-1");
+          cell.tabIndex=0;chosen=key;highlight(key);
+        };
+        cell.onkeydown=e=>{
+          const days={ArrowLeft:-7,ArrowRight:7,ArrowUp:-1,ArrowDown:1}[e.key];
+          if(days){e.preventDefault();$("d"+iso(ms+dayMs*days))?.focus()}
+        };
+      }
+      chart.append(cell);
+    }
+    container.append(chart);
+  }
+  container.onpointerleave=()=>highlight(chosen||last);
+  highlight(chosen||last);
+}
 function add(packet) {
-  cursor = packet.cursor;
-  const dirty = new Set([today.slice(0,7)]);
-  for(const [date,m] of packet.nights) {
-    dates.set(date,Math.max(dates.get(date)??0,m));
-    dirty.add(date.slice(0,7));
-  }
-  for(const k of [...dirty].sort().reverse())renderMonth(k);
-  const values = [...dates.values()];
-  $("avg").textContent=mean(values);
-  $("count").textContent=values.length.toLocaleString("en-GB");
-  $("eight").textContent=values.length?Math.round(100*values.filter(m=>m>=480).length/values.length)+"%":"—";
-  const first = [...dates.keys()].sort()[0];
-  const pretty = d=>fmt(new Date(d),{day:"numeric",month:"short",year:"numeric"});
-  $("status").textContent=cursor?"Loading full history…":first?pretty(first)+" – "+pretty(today):"No main sleep sessions found.";
+  cursor=packet.cursor;
+  for(const [date,m] of packet.nights) dates.set(date,Math.max(dates.get(date)??0,m));
+  const years=[...new Set([today,...dates.keys()].map(d=>d.slice(0,4)))].sort().reverse();
+  yearBox.replaceChildren(...years.map(y=>new Option(y,y)));
+  yearBox.value=String(year);
+  draw();
+  $("status").textContent=(cursor?"Loading full history… · ":"")+"Main sleep · London wake dates · Naps excluded";
 }
-$("jump").onchange = function(){if(this.value)$(this.value).scrollIntoView();this.value=""};
+yearBox.onchange=()=>{year=Number(yearBox.value);chosen=null;draw()};
+narrow.addEventListener("change",draw);
 const pause = ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function historyLoad() {
   $("retry").hidden=true;

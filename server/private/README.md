@@ -1,6 +1,6 @@
 # Private Cycle Signals sleep view
 
-This Worker serves a signed-in owner's main sleep history as a monthly heatmap. Each tile uses the London wake date and sleep duration. Averages exclude missing nights. The public Cycle Signals demo uses its existing synthetic Worker. Ride import and comparison are separate work.
+This Worker serves a signed-in owner's main sleep history as a yearly heatmap. Each column represents a week, with Monday at the top. On smaller screens the year wraps at July. Select a day for the London wake date and sleep duration. Averages exclude missing nights. The public Cycle Signals demo uses its existing synthetic Worker. Ride import and comparison are separate work.
 
 ## Configure and verify
 
