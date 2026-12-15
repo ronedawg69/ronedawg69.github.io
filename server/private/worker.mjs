@@ -76,18 +76,18 @@ function showSleep(packet,today,nonce) {
 <meta name="theme-color" content="#10121c"><title>Sleep calendar · Cycle Signals</title>
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--gold:#f5d898;--muted:#c0c5d5;--line:#ffffff1c}
+:root{color-scheme:dark;--mint:#9cf3c4;--muted:#c0c5d5;--line:#ffffff1c}
 body{margin:0;background:#10121c;color:#faf6ef;font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 main{max-width:1220px;margin:auto;padding:0 clamp(14px,4vw,56px) 32px}
 nav,header,footer,.key,.legend{display:flex;align-items:center;justify-content:space-between;gap:10px}
 nav{height:70px;border-bottom:1px solid var(--line);font-size:12px}
 a{color:inherit;text-decoration:none;display:flex;align-items:center;gap:9px}
-a:hover,#detail{color:var(--gold)}
+a:hover,#detail{color:var(--mint)}
 nav span{color:var(--muted);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
 header{margin:clamp(26px,6vh,68px) 0 6px}
 h1{font:normal clamp(36px,5vw,60px)/1.1 Georgia,serif;letter-spacing:-.055em;margin:0}
 select,#retry{border:1px solid #ffffff38;border-radius:7px;background:#181b28;color:inherit;padding:9px 12px;font:inherit;cursor:pointer}
-select:focus-visible,#retry:focus-visible{outline:2px solid var(--gold)}
+select:focus-visible,#retry:focus-visible{outline:2px solid var(--mint)}
 #stats{color:var(--muted);margin:0;font-size:14px}
 #stats b{font-weight:550;color:#f8f4ee}
 #calendar{margin:38px 0 19px}
@@ -95,9 +95,11 @@ select:focus-visible,#retry:focus-visible{outline:2px solid var(--gold)}
 .chart+.chart{margin-top:17px}
 .month{white-space:nowrap;overflow:visible;padding-bottom:6px}
 .avg{text-align:right;color:#d3d6e4;font-size:11px}
-.cell{display:block;position:relative;width:100%;height:clamp(23px,3.9vh,36px);padding:0;border:none;border-radius:3px;cursor:pointer;touch-action:manipulation}
+.cell{display:block;position:relative;width:100%;height:clamp(26px,4.6vh,44px);padding:0;border:none;border-radius:3px;cursor:pointer;touch-action:manipulation}
 .cell:hover,.cell:focus-visible,.chosen{outline:2px solid white;outline-offset:0;z-index:1}
-.c1{background:#ff786f}.c2{background:#ffce70}.c3{background:#679afa}.c4{background:#66e4bd}
+.bar{background:#242e33;overflow:hidden}
+.bar::before{content:"";position:absolute;inset:auto 0 0;height:var(--fill);background:var(--tone);border-radius:2px 2px 0 0}
+.key i.bar{position:relative;width:11px;height:17px}
 .cell.chosen,.cell:focus-visible{box-shadow:inset 0 0 0 2px #10121c}
 #calendar.filtered .cell:not(.match):not(:hover):not(:focus-visible){opacity:.21}
 #calendar.filtered .cell.match{outline:1px solid #ffffff4a}
@@ -121,11 +123,11 @@ i{display:inline-block;border-radius:3px;width:13px;height:13px}
 .legend{gap:5px}.key button{padding:6px 3px;gap:4px}.legend i{width:10px;height:10px}
 #insights{display:grid;gap:6px;font-size:12px;margin-top:10px;padding-top:10px}footer{gap:4px}
 nav{height:48px}header{margin-top:20px}#calendar{margin:23px 0 15px}
-.chart{font-size:10px;gap:2px}.cell{height:clamp(17px,2.8vh,25px);border-radius:2px}
+.chart{font-size:10px;gap:2px}.cell{height:clamp(18px,3vh,27px);border-radius:2px}
 #stats{font-size:12px}.month{padding-bottom:2px}footer{font-size:11px}#status{margin-top:14px}
 }
 </style></head><body><main>
-<nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="28" height="18" fill="none" stroke="#f5d898" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><span>Private</span></nav>
+<nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="28" height="18" fill="none" stroke="#9cf3c4" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><span>Private</span></nav>
 <header><h1>Sleep calendar</h1><select id="year" aria-label="Calendar year"></select></header>
 <p id="stats"></p>
 <div id="calendar"></div>
@@ -142,6 +144,13 @@ const duration = m => Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m";
 const mean = vals => vals.length ? duration(Math.round(vals.reduce((a,b)=>a+b,0)/vals.length)) : "—";
 const bands=["Under 6h","6–7h","7–8h","8h+"];
 const band=m=>m<360?1:m<420?2:m<480?3:4;
+// Ten hours is the visual ceiling. Keep the original minutes for details and averages.
+function paintBar(el,minutes) {
+  const ratio=Math.min(1,Math.max(0,minutes/600));
+  el.classList.add("bar");
+  el.style.setProperty("--fill",ratio*100+"%");
+  el.style.setProperty("--tone","hsl(150 67% "+(30+54*ratio*ratio)+"%)");
+}
 let selected=0;
 function filterDays(){
   $("calendar").classList.toggle("filtered",!!selected);
@@ -152,7 +161,9 @@ function filterDays(){
 }
 bands.forEach((label,i)=>{
   const button=document.createElement("button");
-  button.innerHTML='<i class="c'+(i+1)+'"></i>'+label;
+  const swatch=document.createElement("i");
+  paintBar(swatch,[270,390,450,540][i]);
+  button.append(swatch,label);
   button.title="Highlight "+["under 6 hours","6 to under 7 hours","7 to under 8 hours","8 hours or more"][i];
   button.onclick=()=>{selected=selected===i+1?0:i+1;filterDays()};
   $("scale").append(button);
@@ -171,7 +182,8 @@ function describe(key) {
 function highlight(key) {
   $("calendar").querySelector(".chosen")?.classList.remove("chosen");
   if(key) $("d"+key)?.classList.add("chosen");
-  $("detail").textContent=key?describe(key):"Select a day to see sleep time";
+  const pct=key&&dates.has(key)?Math.min(100,Math.floor(dates.get(key)/6)):null;
+  $("detail").textContent=key?describe(key)+(pct===null?"":" · "+pct+"% full"):"Select a day to see sleep time";
 }
 function draw() {
   const values = [], byDay = weekdays.map(()=>[]);
@@ -212,6 +224,7 @@ function draw() {
       const future=key>today, m=dates.get(key);
       const cell=document.createElement(future?"span":"button");
       cell.className="cell "+(future?"future":m==null?"missing":"c"+band(m));
+      if(!future && m!=null)paintBar(cell,m);
       cell.id="d"+key;cell.style.gridRow=axis(ms)+2;cell.style.gridColumn=col;
       if(!future){
         cell.setAttribute("aria-label",describe(key));
@@ -241,7 +254,7 @@ function add(packet) {
   yearBox.replaceChildren(...years.map(y=>new Option(y,y)));
   yearBox.value=String(year);
   draw();
-  $("status").textContent=(cursor?"Loading full history… · ":"")+"By wake date in London · Select a colour to highlight nights · Naps excluded";
+  $("status").textContent=(cursor?"Loading full history… · ":"")+"Full bar = 10 hours or more · London wake dates · Naps excluded";
 }
 yearBox.onchange=()=>{year=Number(yearBox.value);chosen=null;draw()};
 narrow.addEventListener("change",draw);
