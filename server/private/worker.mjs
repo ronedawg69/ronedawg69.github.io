@@ -250,11 +250,14 @@ function draw() {
   $("insights").innerHTML=!cursor && work.length>=5 && weekend.length>=5 ?
     "<span><b>Average sleep</b> &nbsp; Weekdays "+mean(work)+" · Weekends "+mean(weekend)+"</span>"+
     "<span><b>Under 6h</b> &nbsp; Weekdays "+low(work)+" · Weekends "+low(weekend)+"</span>" : "";
-  const small=narrow.matches, span=small?6:12;
+  // Skip only empty leading months. Keep gaps within the history visible.
+  const firstMonth=Math.max(0,byMonth.findIndex(nights=>nights.length>0));
+  const remaining=12-firstMonth, small=narrow.matches;
+  const span=small && remaining>6 ? Math.ceil(remaining/2) : remaining;
   const container=$("calendar");
   container.replaceChildren();
-  for(let month=0;month<12;month+=span){
-    const start=Date.UTC(year,month,1), end=Date.UTC(year,month+span,1);
+  for(let month=firstMonth;month<12;month+=span){
+    const start=Date.UTC(year,month,1), end=Date.UTC(year,Math.min(12,month+span),1);
     const origin=start-axis(start)*dayMs, cols=Math.ceil((end-origin)/(7*dayMs));
     const chart=document.createElement("div");
     chart.className="chart";
