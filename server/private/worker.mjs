@@ -97,7 +97,7 @@ select:focus-visible,#retry:focus-visible{outline:2px solid var(--mint)}
 .avg{text-align:right;color:#d3d6e4;font-size:11px}
 .cell{display:block;position:relative;width:100%;height:clamp(26px,4.6vh,44px);padding:0;border:none;border-radius:3px;cursor:pointer;touch-action:manipulation}
 .cell:hover,.cell:focus-visible,.chosen{outline:2px solid white;outline-offset:0;z-index:1}
-.bar{background:#fff;overflow:hidden}
+.bar{background:#003b20;overflow:hidden}
 .cell.bar::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff42;pointer-events:none}
 .bar::before{content:"";position:absolute;inset:auto 0 0;height:var(--fill);background:var(--tone);border-radius:2px 2px 0 0}
 .key i.bar{position:relative;width:11px;height:17px}
@@ -150,8 +150,8 @@ function paintBar(el,minutes) {
   const ratio=Math.min(1,Math.max(0,minutes/600));
   el.classList.add("bar");
   el.style.setProperty("--fill",ratio*100+"%");
-  // Stronger changes across typical nights, with white at 0h and forest green at 10h.
-  const stops=[[0,255,255,255],[4,184,239,205],[6,89,201,134],[8,5,137,74],[10,0,59,32]];
+  // Forest green at 0h, fading to white at 10h.
+  const stops=[[0,0,59,32],[2,5,137,74],[4,89,201,134],[6,184,239,205],[10,255,255,255]];
   const hours=ratio*10;
   const i=stops.findIndex((s,j)=>j>0 && hours<=s[0]);
   const a=stops[i-1], b=stops[i], t=(hours-a[0])/(b[0]-a[0]);
@@ -261,7 +261,7 @@ function add(packet) {
   yearBox.replaceChildren(...years.map(y=>new Option(y,y)));
   yearBox.value=String(year);
   draw();
-  $("status").textContent=(cursor?"Loading full history… · ":"")+"White = 0h · Dark green = 10h+ · London wake dates · Naps excluded";
+  $("status").textContent=(cursor?"Loading full history… · ":"")+"Dark green = 0h · White = 10h+ · London wake dates · Naps excluded";
 }
 yearBox.onchange=()=>{year=Number(yearBox.value);chosen=null;draw()};
 narrow.addEventListener("change",draw);
