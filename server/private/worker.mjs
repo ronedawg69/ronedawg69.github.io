@@ -11,7 +11,7 @@ async function loadSleep(env) {
       client_secret: env.GOOGLE_CLIENT_SECRET,
       refresh_token: env.GOOGLE_REFRESH_TOKEN
     }),
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(8000)
   });
   if (!tokenResponse.ok) throw new Error("Google authorization failed");
@@ -29,7 +29,7 @@ async function loadSleep(env) {
   for (let page = 0; page < 8; page++) {
     const response = await fetch(url, {
       headers: {Authorization: `Bearer ${token}`},
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(8000)
     });
     if (!response.ok) throw new Error("Google sleep request failed");
