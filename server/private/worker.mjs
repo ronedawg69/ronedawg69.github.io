@@ -99,7 +99,7 @@ select:focus-visible,#retry:focus-visible{outline:2px solid var(--gold)}
 .cell:hover,.cell:focus-visible,.chosen{outline:2px solid white;outline-offset:0;z-index:1}
 .c1{background:#ff786f}.c2{background:#ffce70}.c3{background:#679afa}.c4{background:#66e4bd}
 .cell.chosen,.cell:focus-visible{box-shadow:inset 0 0 0 2px #10121c}
-#calendar.filtered .cell:not(.match):not(.chosen){opacity:.21}
+#calendar.filtered .cell:not(.match):not(:hover):not(:focus-visible){opacity:.21}
 #calendar.filtered .cell.match{outline:1px solid #ffffff4a}
 .missing{background:repeating-linear-gradient(130deg,#1b1e2c,#1b1e2c 3px,#272b3b 3px,#272b3b 5px)}
 .future{background:#181a24;cursor:default}
