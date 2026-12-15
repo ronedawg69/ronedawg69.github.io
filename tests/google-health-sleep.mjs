@@ -14,6 +14,7 @@ const date = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/London"}).forma
 let requests = 0;
 globalThis.fetch = async (url, options) => {
   requests++;
+  assert.equal(options.redirect, "manual");
   if (requests === 1) {
     assert.equal(String(url), "https://oauth2.googleapis.com/token");
     assert.equal(options.body.get("refresh_token"), env.GOOGLE_REFRESH_TOKEN);
@@ -50,4 +51,17 @@ globalThis.fetch = async () => new Response("provider error body", {status: 401}
 const failed = await worker.fetch(request, env, context(env.CYCLE_SIGNALS_OWNER_EMAIL));
 assert.equal(failed.status, 502);
 assert.doesNotMatch(await failed.text(), /provider error body/);
-console.log("PASS owner access, missing configuration, Google refresh, sleep pagination and provider failure.");
+for (const redirectAt of [1, 2]) {
+  let attempts = 0;
+  globalThis.fetch = async (url, options) => {
+    attempts++;
+    assert.equal(options.redirect, "manual");
+    if (attempts === redirectAt) return Response.redirect("https://example.test/unexpected", 302);
+    return Response.json({access_token: "example-token"});
+  };
+  const result = await worker.fetch(request, env, context(env.CYCLE_SIGNALS_OWNER_EMAIL));
+  assert.equal(result.status, 502);
+  assert.equal(attempts, redirectAt);
+  assert.doesNotMatch(await result.text(), /unexpected|example-token/);
+}
+console.log("PASS redirect rejection, owner access, missing configuration, Google refresh, sleep pagination and provider failure.");
