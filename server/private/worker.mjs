@@ -77,40 +77,59 @@ function showSleep(packet,today,nonce) {
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--mint:#9cf3c4;--muted:#c0c5d5;--line:#ffffff1c}
-body{margin:0;background:#10121c;color:#faf6ef;font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-main{max-width:1220px;margin:auto;padding:0 clamp(14px,4vw,56px) 32px}
+body{margin:0;background:#0d1416;color:#faf6ef;font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1290px;margin:auto;padding:0 clamp(14px,4vw,56px) 32px}
 nav,header,footer,.key,.legend{display:flex;align-items:center;justify-content:space-between;gap:10px}
 nav{height:70px;border-bottom:1px solid var(--line);font-size:12px}
 a{color:inherit;text-decoration:none;display:flex;align-items:center;gap:9px}
 a:hover,#detail{color:var(--mint)}
 nav span{color:var(--muted);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
-header{margin:clamp(26px,6vh,68px) 0 6px}
-h1{font:normal clamp(36px,5vw,60px)/1.1 Georgia,serif;letter-spacing:-.055em;margin:0}
-select,#retry{border:1px solid #ffffff38;border-radius:7px;background:#181b28;color:inherit;padding:9px 12px;font:inherit;cursor:pointer}
+header{margin:clamp(18px,4.2vh,48px) 0 6px;flex-wrap:wrap}
+h1{font:normal clamp(34px,4vw,54px)/1.1 Georgia,serif;letter-spacing:-.055em;margin:0}
+select,#retry{border:1px solid #ffffff38;border-radius:7px;background:#162224;color:inherit;padding:9px 12px;font:inherit;cursor:pointer}
 select:focus-visible,#retry:focus-visible{outline:2px solid var(--mint)}
 #stats{color:var(--muted);margin:0;font-size:14px}
 #stats b{font-weight:550;color:#f8f4ee}
-#calendar{margin:38px 0 19px}
-.chart{display:grid;gap:clamp(2px,.28vw,4px);align-items:center;font-size:12px;color:var(--muted)}
+#calendar{margin:26px 0 18px}
+.chart{display:grid;gap:clamp(2px,.2vw,3px);align-items:center;font-size:12px;color:var(--muted)}
 .chart+.chart{margin-top:17px}
 .month{white-space:nowrap;overflow:visible;padding-bottom:6px}
 .avg{text-align:right;color:#d3d6e4;font-size:11px}
-.cell{display:block;position:relative;width:100%;height:clamp(26px,4.6vh,44px);padding:0;border:none;border-radius:3px;cursor:pointer;touch-action:manipulation}
-.cell:hover,.cell:focus-visible,.chosen{outline:2px solid white;outline-offset:0;z-index:1}
-.bar{background:#003b20;overflow:hidden}
-.cell.bar::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff42;pointer-events:none}
-.bar::before{content:"";position:absolute;inset:auto 0 0;height:var(--fill);background:var(--tone);border-radius:2px 2px 0 0}
-.key i.bar{position:relative;width:11px;height:17px}
-.cell.chosen,.cell:focus-visible{box-shadow:inset 0 0 0 2px #10121c}
+.cell{display:block;position:relative;width:100%;height:clamp(17px,1.78vw,23px);padding:0;border:none;border-radius:3px;cursor:pointer;touch-action:manipulation}
+.cell.bar{background:var(--tone);overflow:hidden}
+#calendar.bars .cell{height:clamp(27px,4vh,39px)}
+#calendar.bars .cell.bar{background:#003b20}
+#calendar.bars .cell.bar::before{content:"";position:absolute;inset:auto 0 0;height:var(--fill);background:var(--tone)}
+.cell.edge{border-left:2px solid #0d1416}
+.cell.turn{border-top:2px solid #0d1416}
+.cell:hover,.cell:focus-visible,.cell.chosen{outline:2px solid #ffda8c;outline-offset:1px;z-index:1}
+.cell.chosen::after{content:"";position:absolute;inset:0;border:1px solid #101818;border-radius:inherit}
 #calendar.filtered .cell:not(.match):not(:hover):not(:focus-visible){opacity:.21}
-#calendar.filtered .cell.match{outline:1px solid #ffffff4a}
-.missing{background:repeating-linear-gradient(130deg,#1b1e2c,#1b1e2c 3px,#272b3b 3px,#272b3b 5px)}
-.future{background:#181a24;cursor:default}
+#calendar.filtered .cell.match:not(.chosen){box-shadow:0 0 0 1px #ffffff38}
+.missing{background:repeating-linear-gradient(130deg,#192225,#192225 3px,#293336 3px,#293336 4px)}
+.future{background:#121b1d;box-shadow:inset 0 0 0 1px #ffffff0a;cursor:default}
 footer{flex-wrap:wrap;color:var(--muted);font-size:12px;gap:12px}
 .legend{gap:12px;flex-wrap:wrap;justify-content:flex-start}
 .legend span,.key button{display:inline-flex;align-items:center;gap:6px}
-.key{gap:3px;flex-wrap:wrap}
-.key button{border:1px solid transparent;background:none;color:#e4e9f6;font:inherit;padding:6px;cursor:pointer;border-radius:6px}
+.controls,.switch,.readout,.ramp-labels{display:flex;align-items:center;gap:10px}
+.switch{border:1px solid #ffffff29;border-radius:9px;padding:3px;gap:2px}
+.switch button{background:transparent;color:var(--muted);border:none;border-radius:6px;font:inherit;font-size:13px;padding:7px 13px;cursor:pointer}
+.switch [aria-pressed=true]{background:#b0f4cd;color:#09271e;font-weight:600}
+.readout{justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.ramp{width:clamp(210px,25vw,290px)}
+#gradient{height:10px;border-radius:4px;position:relative;box-shadow:inset 0 0 0 1px #ffffff26}
+#marker{width:3px;height:16px;border-radius:2px;position:absolute;top:-3px;transform:translateX(-50%);background:#ffda8c;box-shadow:0 0 0 1px #15201d}
+.ramp-labels{justify-content:space-between;color:var(--muted);font-size:11px;margin-top:4px;gap:0}
+.ramp-labels span{width:0;display:flex;justify-content:center;white-space:nowrap}
+.ramp-labels span:first-child{justify-content:start}.ramp-labels span:last-child{justify-content:end}
+.key{gap:5px;flex-wrap:wrap}
+.key button[aria-pressed=true]{color:var(--mint);text-decoration:underline;text-underline-offset:3px}
+#bandCount{font-size:12px;color:var(--mint)}
+.chart .weekend{color:#e8f8f0;font-weight:600}
+.chart .axis-active{color:#ffda8c}
+#detail{font-variant-numeric:tabular-nums}
+
+.key button{border:1px solid #ffffff24;background:none;color:#e4e9f6;font:inherit;padding:6px;cursor:pointer;border-radius:6px}
 .key button:is(:hover,:focus-visible,[aria-pressed=true]){border-color:#8992aa;background:#ffffff0d}
 i{display:inline-block;border-radius:3px;width:13px;height:13px}
 #insights{display:flex;gap:12px 40px;border-top:1px solid var(--line);margin-top:18px;padding-top:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
@@ -121,19 +140,26 @@ i{display:inline-block;border-radius:3px;width:13px;height:13px}
 #detail{min-height:1.5em;font-size:13px}
 #status{font-size:12px;color:var(--muted);margin:22px 0 0;padding-top:14px;border-top:1px solid var(--line)}
 @media(max-width:740px){
+.controls{gap:5px}.switch button,select{font-size:12px;padding:5px 8px}
+header{row-gap:9px}.readout{gap:10px;margin-bottom:6px}.ramp{width:100%}
+#calendar.bars .cell{height:clamp(19px,2.9vh,25px)}
+.cell.edge{border-left-width:1px}.cell.turn{border-top-width:1px}
 .legend{gap:5px}.key button{padding:6px 3px;gap:4px}.legend i{width:10px;height:10px}
 #insights{display:grid;gap:6px;font-size:12px;margin-top:10px;padding-top:10px}footer{gap:4px}
 nav{height:48px}header{margin-top:20px}#calendar{margin:23px 0 15px}
-.chart{font-size:10px;gap:2px}.cell{height:clamp(18px,3vh,27px);border-radius:2px}
+.chart{font-size:10px;gap:2px}.cell{height:clamp(13px,2.25vh,22px);border-radius:2px}
 #stats{font-size:12px}.month{padding-bottom:2px}footer{font-size:11px}#status{margin-top:14px}
 }
 </style></head><body><main>
 <nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="28" height="18" fill="none" stroke="#9cf3c4" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><span>Private</span></nav>
-<header><h1>Sleep calendar</h1><select id="year" aria-label="Calendar year"></select></header>
+<header><h1>Sleep calendar</h1><div class="controls"><div class="switch" role="group" aria-label="Calendar style"><button id="tiles" aria-pressed="true">Heatmap</button><button id="bars" aria-pressed="false">Bars</button></div><select id="year" aria-label="Calendar year"></select></div></header>
 <p id="stats"></p>
 <div id="calendar"></div>
-<footer><div id="detail" aria-live="polite"></div>
-<div class="legend"><div class="key" id="scale" role="group" aria-label="Highlight sleep duration"></div><span><i class="missing"></i>No record</span></div></footer>
+<div class="readout"><div id="detail" aria-live="polite"></div>
+<div class="ramp" aria-label="Sleep duration from zero to ten hours"><div id="gradient"><span id="marker" hidden></span></div>
+<div class="ramp-labels"><span>0h</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10h+</span></div></div></div>
+<footer>
+<div class="legend">Highlight<div class="key" id="scale" role="group" aria-label="Highlight sleep duration"></div><span><i class="missing"></i>No record</span></div><span id="bandCount" role="status"></span></footer>
 <div id="insights"></div>
 <p id="status" role="status">Loading full history…</p><button id="retry" hidden>Retry history</button>
 <noscript>Enable JavaScript to view your sleep history.</noscript>
@@ -145,32 +171,39 @@ const duration = m => Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m";
 const mean = vals => vals.length ? duration(Math.round(vals.reduce((a,b)=>a+b,0)/vals.length)) : "—";
 const bands=["Under 6h","6–7h","7–8h","8h+"];
 const band=m=>m<360?1:m<420?2:m<480?3:4;
-// Ten hours is the visual ceiling. Keep the original minutes for details and averages.
-function paintBar(el,minutes) {
-  const ratio=Math.min(1,Math.max(0,minutes/600));
-  el.classList.add("bar");
-  el.style.setProperty("--fill",ratio*100+"%");
-  // Forest green at 0h, fading to white at 10h.
-  const stops=[[0,0,59,32],[2,5,137,74],[4,89,201,134],[6,184,239,205],[10,255,255,255]];
-  const hours=ratio*10;
-  const i=stops.findIndex((s,j)=>j>0 && hours<=s[0]);
-  const a=stops[i-1], b=stops[i], t=(hours-a[0])/(b[0]-a[0]);
-  const rgb=[1,2,3].map(k=>Math.round(a[k]+(b[k]-a[k])*t));
-  el.style.setProperty("--tone","rgb("+rgb.join(",")+")");
+// Give the common 5–10 hour range more lightness contrast. Both views and
+// the legend use the same scale. Only the length of each bar is linear in minutes.
+const colours=["#003b20","#054623","#095128","#0c5c30","#106837","#14763e","#219551","#4bb970","#82d99a","#bdf0c8","#ffffff"];
+function tone(minutes){
+  const h=Math.max(0,Math.min(10,minutes/60)), i=Math.min(9,Math.floor(h));
+  return "color-mix(in oklab, "+colours[i]+" "+(100*(1-h+i))+"%, "+colours[i+1]+")";
 }
+$("gradient").style.background="linear-gradient(to right in oklab,"+colours.join(",")+")";
+function paintBar(el,minutes){
+  el.classList.add("bar");
+  el.style.setProperty("--fill",Math.min(100,minutes/6)+"%");
+  el.style.setProperty("--tone",tone(minutes));
+}
+function view(bars){
+  $("calendar").classList.toggle("bars",bars);
+  $("tiles").setAttribute("aria-pressed",String(!bars));
+  $("bars").setAttribute("aria-pressed",String(bars));
+}
+$("tiles").onclick=()=>view(false);
+$("bars").onclick=()=>view(true);
 let selected=0;
 function filterDays(){
   $("calendar").classList.toggle("filtered",!!selected);
   for(const cell of $("calendar").querySelectorAll(".cell")){
     cell.classList.toggle("match",!!selected&&cell.classList.contains("c"+selected));
   }
+  const count=$("calendar").querySelectorAll(".match").length;
+  $("bandCount").textContent=selected?count+" "+(count===1?"night":"nights")+" · "+bands[selected-1]:"";
   [...$("scale").children].forEach((button,i)=>button.setAttribute("aria-pressed",String(selected===i+1)));
 }
 bands.forEach((label,i)=>{
   const button=document.createElement("button");
-  const swatch=document.createElement("i");
-  paintBar(swatch,[270,390,450,540][i]);
-  button.append(swatch,label);
+  button.textContent=label;
   button.title="Highlight "+["under 6 hours","6 to under 7 hours","7 to under 8 hours","8 hours or more"][i];
   button.onclick=()=>{selected=selected===i+1?0:i+1;filterDays()};
   $("scale").append(button);
@@ -189,8 +222,15 @@ function describe(key) {
 function highlight(key) {
   $("calendar").querySelector(".chosen")?.classList.remove("chosen");
   if(key) $("d"+key)?.classList.add("chosen");
-  const pct=key&&dates.has(key)?Math.min(100,Math.floor(dates.get(key)/6)):null;
-  $("detail").textContent=key?describe(key)+(pct===null?"":" · "+pct+"% full"):"Select a day to see sleep time";
+  const m=dates.get(key);
+  $("marker").hidden=m==null;
+  if(m!=null)$("marker").style.left=Math.min(100,m/6)+"%";
+  $("detail").textContent=key?describe(key):"Select a day for details";
+  $("calendar").querySelectorAll(".axis-active").forEach(el=>el.classList.remove("axis-active"));
+  if(key){
+    const chart=$("d"+key)?.parentElement;
+    chart?.querySelectorAll(".row"+axis(key)+",.mon"+Number(key.slice(5,7))).forEach(el=>el.classList.add("axis-active"));
+  }
 }
 function draw() {
   const values = [], byDay = weekdays.map(()=>[]);
@@ -221,16 +261,19 @@ function draw() {
       item.style.gridColumn=col;item.style.gridRow=row;chart.append(item);
     }
     weekdays.forEach((d,i)=>{
-      label(d,1,i+2);
-      if(!small)label(mean(byDay[i]),cols+2,i+2,"avg");
+      label(d,1,i+2,"row"+i+(i>=5?" weekend":""));
+      if(!small)label(mean(byDay[i]),cols+2,i+2,"avg row"+i);
     });
     if(!small)label("Avg",cols+2,1,"month avg");
     for(let ms=start;ms<end;ms+=dayMs){
       const key=iso(ms), col=Math.floor((ms-origin)/(7*dayMs))+2;
-      if(key.endsWith("-01"))label(fmt(new Date(ms),{month:"short"}).slice(0,3),col,1,"month");
+      if(key.endsWith("-01"))label(fmt(new Date(ms),{month:"short"}).slice(0,3),col,1,"month mon"+Number(key.slice(5,7)));
       const future=key>today, m=dates.get(key);
       const cell=document.createElement(future?"span":"button");
       cell.className="cell "+(future?"future":m==null?"missing":"c"+band(m));
+      const dateNumber=Number(key.slice(-2));
+      if(ms>=start+7*dayMs && dateNumber<=7)cell.classList.add("edge");
+      if(ms>start && dateNumber===1 && axis(ms)!==0)cell.classList.add("turn");
       if(!future && m!=null)paintBar(cell,m);
       cell.id="d"+key;cell.style.gridRow=axis(ms)+2;cell.style.gridColumn=col;
       if(!future){
@@ -261,7 +304,7 @@ function add(packet) {
   yearBox.replaceChildren(...years.map(y=>new Option(y,y)));
   yearBox.value=String(year);
   draw();
-  $("status").textContent=(cursor?"Loading full history… · ":"")+"Dark green = 0h · White = 10h+ · London wake dates · Naps excluded";
+  $("status").textContent=(cursor?"Loading full history… · ":"")+"London wake dates · Main sleep only · White includes nights over 10h";
 }
 yearBox.onchange=()=>{year=Number(yearBox.value);chosen=null;draw()};
 narrow.addEventListener("change",draw);
