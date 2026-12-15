@@ -14,6 +14,7 @@ const date = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/London"}).forma
 let requests = 0;
 globalThis.fetch = async (url, options) => {
   requests++;
+  assert.equal(options.redirect,"manual");
   if (requests === 1) {
     assert.equal(String(url), "https://oauth2.googleapis.com/token");
     assert.equal(options.body.get("refresh_token"), env.GOOGLE_REFRESH_TOKEN);
@@ -21,7 +22,7 @@ globalThis.fetch = async (url, options) => {
   }
 
   assert.equal(url.pathname, "/v4/users/me/dataTypes/sleep/dataPoints:reconcile");
-  assert.match(url.searchParams.get("filter"), /sleep\.interval\.civil_end_time/);
+  assert.match(url.searchParams.get("filter"), /sleep\.interval\.end_time/);
   assert.equal(options.headers.Authorization, "Bearer example-token");
   const sleep = (mainSleep, minutesAsleep) => ({
     sleep: {metadata: {mainSleep}, interval: {endTime: date + "T08:00:00Z"}, summary: {minutesAsleep}}
@@ -42,9 +43,35 @@ const response = await worker.fetch(request, env, context(env.CYCLE_SIGNALS_OWNE
 assert.equal(response.status, 200);
 assert.equal(response.headers.get("cache-control"), "private, no-store");
 const html = await response.text();
-assert.match(html, /6h 47m/);
+assert.ok(html.includes(JSON.stringify([date,407])));
+assert.match(html,/Sleep calendar/);
+const script = html.match(/<script nonce="([^"]+)">([\s\S]+?)<\/script>/);
+assert.ok(response.headers.get("Content-Security-Policy").includes("nonce-"+script[1]));
+new Function(script[2]);
 assert.doesNotMatch(html, /8h 20m|example-token/);
 assert.equal(requests, 3);
+const cursor = JSON.parse(script[2].match(/add\((\{"nights":.*\})\);/)[1]).cursor;
+const more = body => new Request("https://example.test/history",{method:"POST",headers:{"X-Sleep-History":"1"},body});
+const owner = context(env.CYCLE_SIGNALS_OWNER_EMAIL);
+assert.equal((await worker.fetch(more(cursor),env,context("other@example.test"))).status,403);
+assert.equal((await worker.fetch(more("invalid"),env,owner)).status,400);
+assert.equal(requests,3);
+let pages = 0;
+globalThis.fetch = async (url,opts) => {
+  if (opts.method === "POST") return Response.json({access_token:"example-token"});
+  assert.match(url.searchParams.get("filter"),/1899-12-31/);
+  assert.equal(url.searchParams.get("pageToken"),pages ? "opaque-"+pages : null);
+  pages++;
+  const sleep = {metadata:{mainSleep:true},interval:{endTime:"2008-06-06T23:42:00Z"},summary:{minutesAsleep:427}};
+  return Response.json({dataPoints:[{sleep}],nextPageToken:pages<10?"opaque-"+pages:null});
+};
+const old = await (await worker.fetch(more(cursor),env,owner)).json();
+assert.deepEqual(old.nights,[["2008-06-07",427]]);
+assert.equal(pages,8);
+assert.ok(old.cursor && !old.cursor.includes("opaque-"));
+const last = await (await worker.fetch(more(old.cursor),env,owner)).json();
+assert.equal(pages,10);
+assert.equal(last.cursor,null);
 
 globalThis.fetch = async () => new Response("provider error body", {status: 401});
 const failed = await worker.fetch(request, env, context(env.CYCLE_SIGNALS_OWNER_EMAIL));
