@@ -76,7 +76,7 @@ function showSleep(packet,today,nonce) {
 <meta name="theme-color" content="#10121c"><title>Sleep calendar · Cycle Signals</title>
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--gold:#f5d898;--muted:#aaafc2;--line:#ffffff1c}
+:root{color-scheme:dark;--gold:#f5d898;--muted:#c0c5d5;--line:#ffffff1c}
 body{margin:0;background:#10121c;color:#faf6ef;font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 main{max-width:1220px;margin:auto;padding:0 clamp(14px,4vw,56px) 32px}
 nav,header,footer,.key,.legend{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -97,14 +97,29 @@ select:focus-visible,#retry:focus-visible{outline:2px solid var(--gold)}
 .avg{text-align:right;color:#d3d6e4;font-size:11px}
 .cell{display:block;position:relative;width:100%;height:clamp(23px,3.9vh,36px);padding:0;border:none;border-radius:3px;cursor:pointer;touch-action:manipulation}
 .cell:hover,.cell:focus-visible,.chosen{outline:2px solid white;outline-offset:0;z-index:1}
-.c1{background:#303e77}.c2{background:#5268ae}.c3{background:#888ed1}.c4{background:#c2afe2}.c5{background:#efbba7}.c6{background:#f9d993}
+.c1{background:#ff786f}.c2{background:#ffce70}.c3{background:#679afa}.c4{background:#66e4bd}
+.cell.chosen,.cell:focus-visible{box-shadow:inset 0 0 0 2px #10121c}
+#calendar.filtered .cell:not(.match):not(.chosen){opacity:.21}
+#calendar.filtered .cell.match{outline:1px solid #ffffff4a}
 .missing{background:repeating-linear-gradient(130deg,#1b1e2c,#1b1e2c 3px,#272b3b 3px,#272b3b 5px)}
 .future{background:#181a24;cursor:default}
 footer{flex-wrap:wrap;color:var(--muted);font-size:12px;gap:12px}
-.legend{gap:6px}.key{gap:3px}i{display:inline-block;border-radius:2px;width:13px;height:13px}
+.legend{gap:12px;flex-wrap:wrap;justify-content:flex-start}
+.legend span,.key button{display:inline-flex;align-items:center;gap:6px}
+.key{gap:3px;flex-wrap:wrap}
+.key button{border:1px solid transparent;background:none;color:#e4e9f6;font:inherit;padding:6px;cursor:pointer;border-radius:6px}
+.key button:is(:hover,:focus-visible,[aria-pressed=true]){border-color:#8992aa;background:#ffffff0d}
+i{display:inline-block;border-radius:3px;width:13px;height:13px}
+#insights{display:flex;gap:12px 40px;border-top:1px solid var(--line);margin-top:18px;padding-top:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+#insights:empty{display:none}
+#insights b{color:#faf6ef;font-weight:600}
+#insights+ #status{border:0;margin-top:12px;padding-top:0}
+
 #detail{min-height:1.5em;font-size:13px}
 #status{font-size:12px;color:var(--muted);margin:22px 0 0;padding-top:14px;border-top:1px solid var(--line)}
 @media(max-width:740px){
+.legend{gap:5px}.key button{padding:6px 3px;gap:4px}.legend i{width:10px;height:10px}
+#insights{display:grid;gap:6px;font-size:12px;margin-top:10px;padding-top:10px}footer{gap:4px}
 nav{height:48px}header{margin-top:20px}#calendar{margin:23px 0 15px}
 .chart{font-size:10px;gap:2px}.cell{height:clamp(17px,2.8vh,25px);border-radius:2px}
 #stats{font-size:12px}.month{padding-bottom:2px}footer{font-size:11px}#status{margin-top:14px}
@@ -115,7 +130,8 @@ nav{height:48px}header{margin-top:20px}#calendar{margin:23px 0 15px}
 <p id="stats"></p>
 <div id="calendar"></div>
 <footer><div id="detail" aria-live="polite"></div>
-<div class="legend"><i class="missing"></i>No record &nbsp; &lt;5h<div class="key" id="scale"></div>9h+</div></footer>
+<div class="legend"><div class="key" id="scale" role="group" aria-label="Highlight sleep duration"></div><span><i class="missing"></i>No record</span></div></footer>
+<div id="insights"></div>
 <p id="status" role="status">Loading full history…</p><button id="retry" hidden>Retry history</button>
 <noscript>Enable JavaScript to view your sleep history.</noscript>
 <script nonce="${nonce}">
@@ -124,8 +140,23 @@ const $ = id => document.getElementById(id);
 const fmt = (date,options) => date.toLocaleDateString("en-GB",{timeZone:"UTC",...options});
 const duration = m => Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m";
 const mean = vals => vals.length ? duration(Math.round(vals.reduce((a,b)=>a+b,0)/vals.length)) : "—";
-const bounds = ["Under 5h","5h to under 6h","6h to under 7h","7h to under 8h","8h to under 9h","9h or more"];
-$("scale").innerHTML = bounds.map((s,i)=>'<i class="c'+(i+1)+'" title="'+s+'"></i>').join("");
+const bands=["Under 6h","6–7h","7–8h","8h+"];
+const band=m=>m<360?1:m<420?2:m<480?3:4;
+let selected=0;
+function filterDays(){
+  $("calendar").classList.toggle("filtered",!!selected);
+  for(const cell of $("calendar").querySelectorAll(".cell")){
+    cell.classList.toggle("match",!!selected&&cell.classList.contains("c"+selected));
+  }
+  [...$("scale").children].forEach((button,i)=>button.setAttribute("aria-pressed",String(selected===i+1)));
+}
+bands.forEach((label,i)=>{
+  const button=document.createElement("button");
+  button.innerHTML='<i class="c'+(i+1)+'"></i>'+label;
+  button.title="Highlight "+["under 6 hours","6 to under 7 hours","7 to under 8 hours","8 hours or more"][i];
+  button.onclick=()=>{selected=selected===i+1?0:i+1;filterDays()};
+  $("scale").append(button);
+});
 const narrow = matchMedia("(max-width:740px)");
 const dayMs = 86400000, weekdays = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 let year = Number(today.slice(0,4)), cursor, chosen;
@@ -151,6 +182,11 @@ function draw() {
   }
   const pct=values.length?Math.round(values.filter(v=>v>=480).length*100/values.length)+"%":"—";
   $("stats").innerHTML="<b>"+mean(values)+"</b> average &nbsp; · &nbsp; <b>"+values.length+"</b> nights &nbsp; · &nbsp; <b>"+pct+"</b> at 8h+";
+  const work=byDay.slice(0,5).flat(), weekend=byDay.slice(5).flat();
+  const low=a=>Math.round(100*a.filter(m=>m<360).length/a.length)+"%";
+  $("insights").innerHTML=!cursor && work.length>=5 && weekend.length>=5 ?
+    "<span><b>Average sleep</b> &nbsp; Weekdays "+mean(work)+" · Weekends "+mean(weekend)+"</span>"+
+    "<span><b>Under 6h</b> &nbsp; Weekdays "+low(work)+" · Weekends "+low(weekend)+"</span>" : "";
   const small=narrow.matches, span=small?6:12;
   const container=$("calendar");
   container.replaceChildren();
@@ -175,7 +211,7 @@ function draw() {
       if(key.endsWith("-01"))label(fmt(new Date(ms),{month:"short"}).slice(0,3),col,1,"month");
       const future=key>today, m=dates.get(key);
       const cell=document.createElement(future?"span":"button");
-      cell.className="cell "+(future?"future":m==null?"missing":"c"+Math.min(6,Math.max(1,Math.floor(m/60)-3)));
+      cell.className="cell "+(future?"future":m==null?"missing":"c"+band(m));
       cell.id="d"+key;cell.style.gridRow=axis(ms)+2;cell.style.gridColumn=col;
       if(!future){
         cell.setAttribute("aria-label",describe(key));
@@ -194,6 +230,7 @@ function draw() {
     }
     container.append(chart);
   }
+  filterDays();
   container.onpointerleave=()=>highlight(chosen||last);
   highlight(chosen||last);
 }
@@ -204,7 +241,7 @@ function add(packet) {
   yearBox.replaceChildren(...years.map(y=>new Option(y,y)));
   yearBox.value=String(year);
   draw();
-  $("status").textContent=(cursor?"Loading full history… · ":"")+"Main sleep · London wake dates · Naps excluded";
+  $("status").textContent=(cursor?"Loading full history… · ":"")+"By wake date in London · Select a colour to highlight nights · Naps excluded";
 }
 yearBox.onchange=()=>{year=Number(yearBox.value);chosen=null;draw()};
 narrow.addEventListener("change",draw);
