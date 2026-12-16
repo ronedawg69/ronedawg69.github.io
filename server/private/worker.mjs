@@ -494,14 +494,14 @@ body,nav{background:white;color:#111827}
 #calendar.filtered .cell:not(.match){opacity:.15!important}
 #calendar.bars .cell.bar{background:#f3f4f6}
 #calendar .cell.edge,#calendar .cell.turn{border-color:white}
-#calendar .cell.c2,#calendar .cell.c3{box-shadow:inset 0 0 0 1px #424c58aa}
+#calendar .cell.c1,#calendar .cell.c2,#calendar .cell.c3{box-shadow:inset 0 0 0 1px #424c58aa}
 #calendar .cell.chosen{outline:2px solid #111827}
 #scale{flex-wrap:wrap;gap:6px}#scale button{padding:6px 9px;cursor:pointer;font-size:13px}
 #scale i{width:13px;height:13px;border-radius:3px;box-shadow:inset 0 0 0 1px #37415166}
 #scale button.sliceOn{border-color:#111827}
 .readout{flex-wrap:wrap;gap:10px}#detail{min-height:22px}#bandCount{font-size:12px}
 #movePlot rect,#fuelPlot rect,#clockPlot rect{fill-opacity:.87}
-.plot rect:is(.hot,:hover){fill-opacity:1!important}
+.plot rect:is(.hot,.picked,:hover){fill-opacity:1!important}
 #stagePlot rect{stroke:#312e81;stroke-width:.7}
 .plot svg .mainTrace{stroke-width:2.5px}
 .plot svg .tintTrace{stroke-width:11px;opacity:.17;pointer-events:none}
@@ -517,6 +517,10 @@ body,nav{background:white;color:#111827}
 .readings td:first-child,#stagePlotData td{white-space:nowrap}
 .exkey i.square{border-radius:1px}.chartTag{pointer-events:none}.chartTag rect{rx:4;fill-opacity:.96!important;stroke:#d1d5db;stroke-width:.65}
 #stagePlot rect{stroke:#fff;stroke-width:.7}
+#pulsePlot .tintTrace,#hrvPlot .tintTrace{stroke:#FFE4E6;opacity:1}
+#pulsePlot .mainTrace,#hrvPlot .mainTrace{stroke:#E11D48;stroke-width:2.5px}
+#movePlot svg>rect[fill="#AD400A"]{fill:#EA580C;stroke:#AD400A;stroke-width:.85px}
+#startPlot svg>rect[fill="#9CA3AF"],#weekPlot svg>rect[fill="#9CA3AF"],#pairPlot svg>rect[fill="#9CA3AF"]{stroke:#6B7280;stroke-width:.7px}
 #stagePlot text{pointer-events:none}
 </style></head><body><main>
 <nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="28" height="18" fill="none" stroke="#242927" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><div><a href="#overture">Overview</a><a href="#sleep">Sleep</a><a href="#signals">Activity</a><a href="#studio">Analysis</a><a href="#relations">Correlations</a><a href="#exports">CSV ↓</a></div><div id="range" class="switch" role="group" aria-label="Time period for charts"><button data-days="28">28 days</button><button data-days="90">90 days</button><button data-days="0">Full year</button></div><select id="year" aria-label="Calendar year"></select></nav>
@@ -606,14 +610,14 @@ const mean = vals => vals.length ? duration(Math.round(vals.reduce((a,b)=>a+b,0)
 const bands=["Under 6h","6–7h","7–8h","8h+"];
 const band=m=>m<360?1:m<420?2:m<480?3:4;
 const theme={
- calendar:["#BD4945","#ED9636","#94CE89","#126044"],
+ calendar:["#EEF2FF","#C7D2FE","#818CF8","#4F46E5","#312E81"],
  sleep:["#E0E7FF","#C7D2FE","#818CF8","#4F46E5","#312E81"],
  movement:["#FFEDD5","#FED7AA","#FDBA74","#FB923C","#F57525","#EA580C","#AD400A"],
  heart:["#FFE4E6","#FECDD3","#FDA4AF","#FB7185","#F43F5E","#E11D48","#9F1239"],
  fitness:["#CCFBF1","#5BCABF","#0D9488","#115E59"],
- text:"#111827",grid:"#E5E7EB",gap:"#F3F4F6",neutral:"#586271",contrast:"#B54708",stages:["#242052","#C9E3FC","#00746D"]
+ text:"#111827",grid:"#E5E7EB",gap:"#F3F4F6",neutral:"#586271",contrast:"#9CA3AF",stages:["#312E81","#C7D2FE","#818CF8"]
 };
-const tone=minutes=>theme.calendar[band(minutes)-1];
+const tone=minutes=>theme.calendar[minutes>=540?4:band(minutes)-1];
 
 function paintBar(el,minutes){
   el.classList.add("bar");
@@ -675,7 +679,7 @@ document.addEventListener("keydown",e=>{
 [...bands,"No record"].forEach((label,i)=>{
  const el=connect(document.createElement("button"),"duration",i===4?0:i+1,label);
  const chip=document.createElement("i");
- if(i===4)chip.className="missing";else chip.style.background=theme.calendar[i];
+ if(i===4)chip.className="missing";else chip.style.background=i===3?"linear-gradient(90deg,"+theme.calendar[3]+" 50%,"+theme.calendar[4]+" 50%)":theme.calendar[i];
  el.append(chip,document.createTextNode(label));$("scale").append(el);
 });
 
@@ -871,7 +875,7 @@ function stageLabels(g,x,w,p,hi){
  p.forEach((v,j)=>{
   const next=base+(share?100*v/sum:v),a=g.y(base,hi),b=g.y(next,hi);
   const short=share?values[j+1]:values[j+1].replace("h ",":").slice(0,-1);
-  if(a-b>=17&&w>=27)g.s+=write(w>=58?values[j+1]:short,(a+b)/2,j===1?ink:"#fff");
+  if(a-b>=17&&w>=27)g.s+=write(w>=58?values[j+1]:short,(a+b)/2,j===0?"#fff":ink);
   base=next;
  });
 }
@@ -951,6 +955,7 @@ function showReadout(key){
 function markAll(key){
   for(const g of chartState.values()){
     const p=g.points.find(p=>!p.group&&p.r.key===key);
+    if(g.bars&&!g.points[0]?.group){g.picked?.classList.remove("picked");g.picked=g.bars[g.points.indexOf(p)];g.picked?.classList.add("picked")}
     if(g.el.id==="stagePlot"&&detailed)stageRead(p||g.points.at(-1));
     const mark=g.el.querySelector(".focuspoint");
     if(mark)mark.innerHTML=p?'<circle cx="'+p.x+'" cy="'+p.y+'" r="5.5" fill="#0d1416" stroke="#fff" stroke-width="2"/>'+dot(p.x,p.y,2.4,markColour):"";
@@ -969,6 +974,7 @@ function mount(g,label,vertical=false){
     const tint=path.cloneNode(false);tint.classList.add("tintTrace");path.before(tint);path.classList.add("mainTrace");
   }
   const bars=el.querySelectorAll("svg > rect");
+  if(["movePlot","fuelPlot","clockPlot"].includes(el.id)&&bars.length===points.length)g.bars=bars;
   const tip=el.querySelector(".bubble");
   el.tabIndex=points.length?0:-1;
   el.setAttribute("aria-label",label+(points[0]?.group?". Arrow keys explore groups.":". Arrow keys explore dates. Enter selects a night."));
@@ -994,7 +1000,10 @@ function mount(g,label,vertical=false){
   }
   function pick(i){
     if(i<0)return;
-    visit(i);if(points[i].group)return;const key=points[i].r.key;
+    visit(i);if(points[i].group){
+      if(g.bars){g.picked?.classList.remove("picked");g.picked=g.picked===bars[i]?null:bars[i];g.picked?.classList.add("picked")}
+      return;
+    }const key=points[i].r.key;
     locked=null;chosen=key;filterDays();pinNight(key);
   }
   function leave(){bars[active]?.classList.remove("hot");tip.hidden=true;markAll(focusDate)}
@@ -1070,7 +1079,7 @@ function timingChart(){
   const min=Math.floor(Math.min(1260,...starts)/60)*60,max=Math.ceil(Math.max(1620,...starts)/60)*60;
   const X=n=>g.left+(n-min)/(max-min)*(g.end-g.left),top=Math.max(600,120*Math.ceil(Math.max(0,...data.map(r=>r.m))/120));
   const split=X(cut);
-  g.s+=rect(split,g.top,g.end-split,g.b-g.top,"#FFF8F2");
+  g.s+=rect(split,g.top,g.end-split,g.b-g.top,"#F3F4F6");
   hoursAxis(g,top,120);
   const step=[60,120,180,240,360].find(s=>(max-min)/s<=(g.end-g.left)/48)||360;
   for(let a=Math.ceil(min/step)*step;a<=max;a+=step)g.s+=textAt(X(a),g.b+20,clock(a));
@@ -1226,7 +1235,7 @@ function heart(k,c){
   if(!a.length)return blankChart(k,"No measurements for these dates.");
   const g=axes(k+"Plot",202,36),y=scale(g,Math.max(...v)+2,Math.max(0,Math.min(...v)-2));
   timeAxis(g);
-  g.s+=rect(g.left,y(quant(v,.75)),g.end-g.left,y(quant(v,.25))-y(quant(v,.75)),"#74717d32");
+  g.s+=rect(g.left,y(quant(v,.75)),g.end-g.left,y(quant(v,.25))-y(quant(v,.75)),theme.heart[0]);
   let path="",prev=0;
   for(const r of a){
     const x=g.x(r.t),h=y(r.v),week=a.filter(d=>d.t<=r.t&&d.t>r.t-7*dayMs).map(d=>d.v);
@@ -1417,7 +1426,7 @@ function energy(){
   const g=axes("fuelPlot",sets.length*53+26,small?93:132,small?55:94),max=Math.max(1,...sets.map(s=>s.med));
   sets.forEach((s,i)=>{
    const y=29+i*53,width=(g.end-g.left)*s.med/max;
-   g.s+=labelAt(g.left-10,y-1,s.name,ink,small?11:14,"end",600)+labelAt(g.left-10,y+14,s.rows.length+(s.rows.length<20?"d · small":" days"),neutral,11,"end")+rect(g.left,y-9,width,18,ochre)+(showLabels("fuelPlot")?labelAt(g.left+width+8,y+4,num(s.med),ink,13):"");
+   g.s+=labelAt(g.left-10,y-1,s.name,ink,small?11:14,"end",600)+labelAt(g.left-10,y+14,s.rows.length+(s.rows.length<20?"d · small":" days"),neutral,11,"end")+rect(g.left,y-6,width,12,ochre)+(showLabels("fuelPlot")?labelAt(g.left+width+8,y+4,num(s.med),ink,13):"");
    g.points.push({x:g.left+width,y,group:s.name,r:s.rows[0],tip:prettyEnergy(s.med,f)+" · "+s.rows.length+" days"});
   });
   mount(g,"Median energy by sport");note("fuel","Small samples have fewer than 20 days.","No session means no logged workout. Activity categories can overlap.");return;
@@ -1484,7 +1493,7 @@ function recovery(){
    }
  });
  g.points.sort((a,b)=>a.r.t-b.r.t);mount(g,"Recovery readings by date");
- legend("recover",[[theme.heart[2],"Lower quarter"],[theme.heart[5],"Middle half"],[theme.heart[6],"Upper quarter"],[theme.neutral,"Oxygen recorded"]]);
+ legend("recover",[["#CBD5E1","Lower quarter"],["#64748B","Middle half"],["#1E293B","Upper quarter"],[theme.neutral,"Oxygen recorded"]]);
  const full=Object.keys(counts).filter(d=>counts[d]===5),outliers=full.filter(d=>extreme[d]>=4);
  note("recover",full.length>=10?"On <strong>"+outliers.length+" of "+full.length+" complete dates</strong>, four or more readings were outside their usual middle half.":"Only "+full.length+" dates have all five measurements.",outliers.length?"Most recent · "+outliers.slice(-3).map(d=>stamp(Date.parse(d))).join(", ")+". A mix of high and low values can contribute.":"Quartiles are calculated separately for each measure.");
 }
