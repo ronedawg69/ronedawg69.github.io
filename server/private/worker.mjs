@@ -22,7 +22,66 @@ function sessionDetails(sleep,wakeTime) {
   };
 }
 
-async function loadSleep(env, start, end, pageToken) {
+function civil(key) {
+  const [year,month,day]=key.split("-").map(Number);
+  return {date:{year,month,day},time:{hours:0,minutes:0,seconds:0}};
+}
+function dayKey(d) {
+  if (!d) return "";
+  const k=[d.year,String(d.month).padStart(2,"0"),String(d.day).padStart(2,"0")].join("-");
+  return /^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isFinite(Date.parse(k)) && new Date(k).toISOString().startsWith(k) ? k : "";
+}
+async function signals(env,start,end) {
+  const token=await accessToken(env);
+  const rows={}, missing=[];
+  async function read(type,key,field,metric) {
+    const steps=type==="steps", exercise=type==="exercise";
+    const url=new URL("https://health.googleapis.com/v4/users/me/dataTypes/"+type+"/dataPoints"+(steps?":dailyRollUp":exercise?":reconcile":""));
+    const payload={range:{start:civil(start),end:civil(end)},windowSizeDays:1,pageSize:90};
+    if(!steps){
+      const f=exercise?"exercise.interval.civil_start_time":type.replaceAll("-","_")+".date";
+      url.searchParams.set("filter", f+' >= "'+start+'" AND '+f+' < "'+end+'"');
+      url.searchParams.set("pageSize",exercise?"25":"500");
+      url.searchParams.set("fields","nextPageToken,dataPoints("+key+"("+(exercise?"interval(startTime,endTime,civilStartTime),exerciseType":"date,"+field)+"))");
+    }
+    for(let i=0;i<30;i++){
+      const res=await fetch(url,{method:steps?"POST":"GET",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+        body:steps?JSON.stringify(payload):undefined,redirect:"manual",signal:AbortSignal.timeout(12000)});
+      if(!res.ok)throw Error();
+      const data=await res.json();
+      for(const p of (steps?data.rollupDataPoints:data.dataPoints)||[]){
+        const v=p[key];
+        if(!v)continue;
+        const from=Date.parse(v.interval?.startTime),to=Date.parse(v.interval?.endTime);
+        const k=exercise?(dayKey(v.interval?.civilStartTime?.date)||(Number.isFinite(from)?londonDate.format(from):"")):dayKey(steps?p.civilStartTime?.date:v.date);
+        if(k<start||k>=end)continue;
+        if(exercise){
+          if(!(to>from))continue;
+          const kind=/^[A-Z][A-Z_0-9]{0,70}$/.test(v.exerciseType)?v.exerciseType:"OTHER";
+          const list=((rows[k]??={}).workouts??=[]);
+          if(list.some(w=>Date.parse(w[2])===from && Date.parse(w[3])===to))continue;
+          list.push([kind,Math.round((to-from)/1000),new Date(from).toISOString(),new Date(to).toISOString()]);
+        }else{
+          const n=Number(v[field]);
+          if(v[field]!=null && v[field]!=="" && Number.isFinite(n) && (steps?n>=0:n>0)) (rows[k]??={})[metric]=n;
+        }
+      }
+      if(!data.nextPageToken)return;
+      if(steps)payload.pageToken=data.nextPageToken;
+      else url.searchParams.set("pageToken",data.nextPageToken);
+    }
+    throw Error();
+  }
+  await Promise.all([
+    ["steps","steps","countSum","steps"],
+    ["daily-resting-heart-rate","dailyRestingHeartRate","beatsPerMinute","pulse"],
+    ["daily-heart-rate-variability","dailyHeartRateVariability","averageHeartRateVariabilityMilliseconds","hrv"],
+    ["exercise","exercise",null,"workouts"]
+  ].map(args=>read(...args).catch(()=>missing.push(args[3]))));
+  return {rows,missing};
+}
+
+async function accessToken(env) {
   const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     body: new URLSearchParams({
@@ -38,6 +97,10 @@ async function loadSleep(env, start, end, pageToken) {
   const {access_token: token} = await tokenResponse.json();
   if (!token) throw new Error("Google access token missing");
 
+  return token;
+}
+async function loadSleep(env,start,end,pageToken){
+  const token=await accessToken(env);
   const url = new URL(sleepEndpoint);
   // UTC padding covers London summer time. Assign wake dates in London below.
   const earliest = new Date(Date.parse(start) - 3600000).toISOString();
@@ -94,7 +157,7 @@ async function unseal(env, text) {
 function showSleep(packet,today,nonce) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#10121c"><title>Sleep calendar · Cycle Signals</title>
+<meta name="theme-color" content="#10121c"><title>Sleep & activity · Cycle Signals</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--mint:#9cf3c4;--muted:#c0c5d5;--line:#ffffff1c}
@@ -223,8 +286,14 @@ details.explainer{max-width:820px}
 @media(max-width:600px){.panel{border-radius:12px;padding:15px 12px}.panel h3{font-size:18px}.panels{gap:12px}.plot svg text{font-size:10px}.finding p{font-size:13px}.exkey{font-size:11px;gap:6px 11px}.nightline{gap:5px 12px}.exhead{gap:14px}#range{width:100%}#range button{flex:1;padding:7px 4px}nav div{gap:10px}.exfoot{flex-wrap:wrap}}
 
 #explore [hidden]{display:none}
+#signals{margin:38px 0 22px;scroll-margin-top:18px}#signals .kicker{margin-bottom:8px}
+.download{padding:20px 0 10px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.download h3{margin:0;font-size:18px}.download button{font:inherit;font-size:13px;font-weight:600;background:var(--mint,#b0f4cd);color:#10221c;padding:10px 14px;border-radius:9px;border:1px solid #9ce5c1;cursor:pointer}
+.download #gymFile{color:#beeed9;background:transparent}.download button:disabled{opacity:.45;cursor:wait}
+#signals select{max-width:100%}#signals .plot svg{overflow:visible}
+@media(max-width:600px){nav{flex-wrap:wrap;height:auto;gap:8px}#spanDays{width:100%}#spanDays button{flex:1}.download button{padding:9px 10px}}
 </style></head><body><main>
-<nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="28" height="18" fill="none" stroke="#9cf3c4" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><div><a href="#explore">Patterns ↓</a><span>Private</span></div></nav>
+<nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="28" height="18" fill="none" stroke="#9cf3c4" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><div><a href="#explore">Sleep ↓</a><a href="#signals">Activity ↓</a><a href="#exports">CSV ↓</a><span>Private</span></div></nav>
 <header><h1>Sleep calendar</h1><div class="controls"><div class="switch" role="group" aria-label="Calendar style"><button id="tiles" aria-pressed="true">Heatmap</button><button id="bars" aria-pressed="false">Bars</button></div><select id="year" aria-label="Calendar year"></select></div></header>
 <p id="stats"></p>
 <div id="calendar"></div>
@@ -263,6 +332,20 @@ details.explainer{max-width:820px}
 <p class="sub">Tracker estimates for nights with all three stages. Gaps mean no complete breakdown.</p>
 <div id="stagePlot" class="plot"></div><div class="exkey" id="stageKey"></div><div class="finding" id="stageNote"></div></article>
 </div>
+<section id="signals">
+<div class="exhead"><div><h2>Movement &amp; heart</h2><p class="sub" id="signalStatus" role="status">Waiting for sleep history…</p></div>
+<div class="switch" id="spanDays" role="group" aria-label="Period for movement and heart"><button data-days="28">28 days</button><button data-days="90">90 days</button><button data-days="0">Full year</button></div></div>
+<div class="panels" id="signalGrid" hidden>
+<article class="panel wide"><div class="charthead"><div><div class="kicker">05 &nbsp; / &nbsp; Activity</div><h3>How active were your days?</h3></div>
+<div class="switch" role="group" aria-label="Activity measure"><button id="walk">Steps</button><button id="train">Workouts</button></div></div>
+<div><select id="sport" aria-label="Workout type" hidden></select></div><p class="sub" id="moveSub"></p><div id="movePlot" class="plot"></div><div class="exkey" id="moveKey"></div><div class="finding" id="moveNote"></div></article>
+<article class="panel"><div class="kicker">06 &nbsp; / &nbsp; Resting heart rate</div><h3 id="pulseHeadline"></h3><p class="sub">Beats per minute · Shaded band shows your middle 50%</p><div id="pulsePlot" class="plot"></div><div class="exkey" id="pulseKey"></div><div class="finding" id="pulseNote"></div></article><article class="panel"><div class="kicker">07 &nbsp; / &nbsp; Heart rate variability</div><h3 id="hrvHeadline"></h3><p class="sub">Average HRV in milliseconds · Shaded band shows your middle 50%</p><div id="hrvPlot" class="plot"></div><div class="exkey" id="hrvKey"></div><div class="finding" id="hrvNote"></div></article>
+<article class="panel wide"><div class="charthead"><div><div class="kicker">08 &nbsp; / &nbsp; Matched days</div><h3>What changes with more sleep?</h3></div>
+<select id="compare" aria-label="Compare sleep with"><option value="steps">Previous day’s steps</option><option value="pulse">Resting heart rate</option><option value="hrv">Heart rate variability</option><option value="workouts">Previous day’s workouts</option></select></div>
+<p class="sub" id="pairSub"></p><div id="pairPlot" class="plot"></div><div class="exkey" id="pairKey"></div><div class="finding" id="pairNote"></div></article></div>
+<div class="download" id="exports"><div><h3>Take your data with you</h3><p class="sub" id="fileInfo">CSV downloads unlock when the full history has loaded.</p></div><div class="inline"><button id="dailyFile" disabled>↓ Daily CSV</button><button id="gymFile" disabled>↓ Workouts CSV</button><button id="retryHealth" hidden>Retry</button></div></div>
+<p class="sub">Daily CSV includes all dashboard dates, even those outside the chart filters. Blank means missing. Today may be incomplete. Downloads contain private health data.</p>
+</section>
 <div class="exfoot"><details class="explainer"><summary>How these charts work</summary><p>Main sessions only, grouped by London wake date. A missing record never counts as zero. Start means the recorded session start, which can differ from when you fell asleep. We group times from noon to the following noon so midnight stays in the middle of a night.</p><p>Rolling averages need at least four recorded nights in seven days or 16 in 28. They can include earlier nights from the selected year. The weekday bands cover the middle half of recorded durations. Stage shares use the sum of reported deep, light and REM minutes, excluding awake time. These estimates can differ slightly from total sleep. Comparisons describe your records and cannot establish cause.</p></details><a href="#calendar">↑ Calendar</a></div>
 </section>
 <noscript>Enable JavaScript to view your sleep history.</noscript>
@@ -443,7 +526,7 @@ const gap=m=>Math.abs(Math.round(m))<60?Math.abs(Math.round(m))+" min":dur(Math.
 const ratioText=n=>Math.round(n*100)+"%";
 const asPct=(a,p)=>ratioText(a.filter(p).length/a.length);
 const nightTimes=r=>r.start==null?"":clock(r.start)+" – "+clock(r.wake);
-const nightTitle=r=>weekdays[axis(r.key)]+" "+stamp(r.t)+" · "+duration(r.m);
+const nightTitle=r=>weekdays[axis(r.key)]+" "+stamp(r.t)+(r.m==null?"":" · "+duration(r.m));
 const seg=(id,on)=>$(id).setAttribute("aria-pressed",String(on));
 const note=(id,msg,extra="")=>$(id+"Note").innerHTML="<p>"+msg+(extra?"<small>"+extra+"</small>":"")+"</p>";
 const legend=(id,items)=>$(id+"Key").innerHTML=items.map(([c,s,cls])=>'<span><i class="'+(cls||"")+'" style="--c:'+c+'"></i>'+s+'</span>').join("");
@@ -472,9 +555,9 @@ function hoursAxis(g,max,step,goal=false){
   }
 }
 function showReadout(key){
-  const r=allRows.find(row=>row.key===key);
-  if(!r){$("night").textContent="Hover or tap a point to explore a night across all four charts.";return}
-  const parts=[nightTitle(r),nightTimes(r),r.awake!=null?r.awake+" min awake":"",r.stages?"Deep "+dur(r.stages[0])+" · Light "+dur(r.stages[1])+" · REM "+dur(r.stages[2]):""].filter(Boolean);
+  const r=allRows.find(row=>row.key===key)||(health.has(key)?{key,t:Date.parse(key)}:null);
+  if(!r){$("night").textContent="Hover or tap a point to explore a night across the charts.";return}
+  const parts=[nightTitle(r),nightTimes(r),...["steps","pulse","hrv","workouts"].map(k=>measure(key,k)!=null?pretty(measure(key,k),k):""),r.awake!=null?r.awake+" min awake":"",r.stages?"Deep "+dur(r.stages[0])+" · Light "+dur(r.stages[1])+" · REM "+dur(r.stages[2]):""].filter(Boolean);
   $("night").innerHTML="<b>"+parts.shift()+"</b>"+parts.map(s=>"<span>"+s+"</span>").join("")+'<a href="#calendar">View on calendar ↑</a><button id="unpin">Clear</button>';
   $("unpin").onclick=()=>{focusDate=null;showReadout(null);markAll(null)};
 }
@@ -486,7 +569,7 @@ function markAll(key){
   }
 }
 function pinNight(key){
-  focusDate=subset.some(r=>r.key===key)?key:null;
+  focusDate=health.has(key)||subset.some(r=>r.key===key)?key:null;
   markAll(focusDate);showReadout(focusDate);
 }
 function mount(g,label,vertical=false){
@@ -636,22 +719,22 @@ function stagesChart(){
   note("stage","Average per night · "+report.join(" &nbsp; / &nbsp; "),"Complete estimates on "+data.length+" of "+subset.length+" nights."+(awake.length?" Median time awake within a session was "+Math.round(median(awake))+" min across "+awake.length+" nights.":""));
 }
 function renderExplorer(){
-  $("explore").hidden=true;
-  if(cursor)return;
+  if(cursor){$("explore").hidden=true;return}
   allRows=[...dates].filter(([k])=>Number(k.slice(0,4))===year).map(([key,m])=>{
     const info=sessions.get(key)||{};
     return {...info,key,m,w:axis(key),t:Date.parse(key),at:info.start<720?info.start+1440:info.start};
   }).sort((a,b)=>a.t-b.t);
-  if(!allRows.length)return;
+  if(!allRows.length){$("explore").hidden=true;return}
   $("explore").hidden=false;
   lastDay=year===Number(today.slice(0,4))?Date.parse(today):Date.UTC(year,11,31);
   firstDay=rangeDays?Math.max(Date.UTC(year,0,1),lastDay-(rangeDays-1)*dayMs):allRows[0].t;
   subset=allRows.filter(r=>r.t>=firstDay);
-  if(!subset.some(r=>r.key===focusDate))focusDate=null;
+  if(!subset.some(r=>r.key===focusDate)&&!(health.has(focusDate)&&Date.parse(focusDate)>=firstDay&&Date.parse(focusDate)<=lastDay))focusDate=null;
   for(const button of $("range").children)button.setAttribute("aria-pressed",String(Number(button.dataset.days)===rangeDays));
   $("period").textContent=stamp(firstDay)+" – "+stamp(lastDay)+" "+year+" · "+subset.length+" logged nights"+(subset.length?" · "+mean(subset.map(r=>r.m))+" average":"");
   document.querySelector(".panels").hidden=!subset.length;
   $("night").hidden=!subset.length;
+  drawHealth();
   if(!subset.length)return;
   seg("roll7",rolling===7);seg("roll28",rolling===28);
   seg("timeMode",!share);seg("shareMode",share);
@@ -666,6 +749,186 @@ $("shareMode").onclick=()=>{share=true;renderExplorer()};
 $("cutoff").onchange=()=>{timingChart();markAll(focusDate)};
 let resized;
 window.addEventListener("resize",()=>{clearTimeout(resized);resized=setTimeout(renderExplorer,120)});
+
+const health=new Map(), metricLabels={steps:"steps",workouts:"workout minutes",pulse:"bpm",hrv:"ms"};
+let training=false, complete=false, syncing=false;
+const num=n=>Math.round(n).toLocaleString("en-GB");
+const pretty=(n,k)=>k==="workouts"?dur(n)+" logged":num(n)+" "+metricLabels[k];
+const workoutsOn=d=>health.get(d)?.workouts||[];
+function unionSeconds(list){
+  let end=0,sec=0;
+  for(const w of [...list].sort((a,b)=>a[2].localeCompare(b[2]))){
+    const until=Date.parse(w[3]);
+    sec+=Math.max(0,until-Math.max(end,Date.parse(w[2])))/1000;
+    end=Math.max(end,until);
+  }
+  return Math.round(sec);
+}
+const selectedWorkouts=d=>workoutsOn(d).filter(w=>!$("sport").value||w[0]===$("sport").value);
+$("sport").onchange=()=>{movement();markAll(focusDate)};
+function measure(key,k){
+  const list=workoutsOn(key);
+  return k==="workouts"?(list.length?unionSeconds(list)/60:null):health.get(key)?.[k]??null;
+}
+function series(k){
+  return [...health.keys()].sort().map(key=>({key,t:Date.parse(key),m:dates.get(key),v:measure(key,k)})).filter(r=>r.v!=null&&r.t>=firstDay&&r.t<=lastDay);
+}
+function scale(g,max,min=0){
+  const delta=max-min||1,raw=delta/4,mag=10**Math.floor(Math.log10(raw)),step=[1,2,2.5,5,10].find(v=>v*mag>=raw)*mag;
+  const lo=Math.floor(min/step)*step,hi=Math.ceil(max/step)*step;
+  const y=v=>g.y(v-lo,hi-lo||1);
+  for(let i=lo;i<=hi+.001;i+=step){
+    const label=i>=1000?+(i/1000).toFixed(1)+"k":+i.toFixed(1);
+    g.s+=line(g.left,y(i),g.end,y(i))+textAt(g.left-7,y(i)+3,label,"end");
+  }
+  return y;
+}
+function blankChart(id,msg){
+  chartState.delete(id+"Plot");
+  const el=$(id+"Plot");el.replaceChildren();el.tabIndex=-1;el.removeAttribute("aria-label");
+  el.onpointermove=el.onclick=el.onkeydown=el.onblur=el.onpointerleave=null;
+  $(id+"Key").replaceChildren();note(id,msg);
+}
+function movement(){
+  $("sport").hidden=!training;
+  const k=training?"workouts":"steps",a=series(k).map(r=>training?{...r,v:unionSeconds(selectedWorkouts(r.key))/60}:r).filter(r=>!training||r.v>0),c=training?violet:green;
+  seg("walk",!training);seg("train",training);
+  $("moveSub").textContent=training?"Reconciled session minutes by local start date, including pauses. Overlaps count once. Filter applies to this chart only.":"Daily step totals. Weekends are blue. Gaps mean no recorded total.";
+  if(!a.length)return blankChart("move","No "+metricLabels[k]+" recorded in this period.");
+  const g=axes("movePlot",222,42),y=scale(g,Math.max(1,...a.map(r=>r.v))),width=Math.max(.8,(g.end-g.left)/((lastDay-firstDay)/dayMs+1)*.76);
+  timeAxis(g);
+  for(const r of a){
+    const x=g.x(r.t),h=y(r.v),color=r.key===today?gold:axis(r.key)>4?blue:c;
+    g.s+=rect(x-width/2,h,width,Math.max(.8,g.b-h),color);
+    const names=selectedWorkouts(r.key).slice(0,5).map(w=>w[0].replaceAll("_"," ").toLowerCase()+" "+num(w[1]/60)+"m");
+    g.points.push({r,x,y:h,tip:pretty(r.v,k)+(training?"\\n"+names.join(" · "):"")});
+  }
+  const done=a.filter(r=>r.key!==today),v=done.map(r=>r.v);
+  if(done.length)g.s+=line(g.left,y(median(v)),g.end,y(median(v)),"#fff",1.3,"3 4");
+  mount(g,k,true);legend("move",[[c,"Weekday"],[blue,"Weekend"],["#fff","Median","line"],[gold,"Today · partial"]]);
+  if(!done.length)return note("move","Waiting for a completed day.");
+  const peak=done.reduce((a,b)=>a.v>b.v?a:b),counts=new Map();
+  for(const r of done)for(const [kind] of selectedWorkouts(r.key))counts.set(kind,(counts.get(kind)||0)+1);
+  const top=[...counts].sort((a,b)=>b[1]-a[1])[0];
+  const total=v.reduce((a,b)=>a+b,0);
+  note("move",training?"<strong>"+dur(total)+" logged</strong> across "+done.length+(done.length===1?" workout day. ":" workout days. ")+"Most frequent · "+top[0].replaceAll("_"," ").toLowerCase()+" ("+top[1]+" sessions).":"Your median was <strong>"+pretty(median(v),k)+"</strong> across "+done.length+" recorded days. "+done.filter(r=>r.v>=10000).length+" reached 10,000 steps.",
+    "Peak · "+stamp(peak.t)+" with "+pretty(peak.v,k)+". "+(training&&peak.v>=480?"Check long recordings · "+done.filter(r=>r.v>=480).length+" days reached 8h of elapsed sessions, including pauses. ":"")+"Today is excluded here.");
+}
+function heart(k,c){
+  const a=series(k),v=a.map(r=>r.v),unit=metricLabels[k];
+  $(k+"Headline").textContent=v.length?pretty(median(v),k)+" median":"No readings";
+  if(!a.length)return blankChart(k,"No measurements for these dates.");
+  const g=axes(k+"Plot",202,36),y=scale(g,Math.max(...v)+2,Math.max(0,Math.min(...v)-2));
+  timeAxis(g);
+  g.s+=rect(g.left,y(quant(v,.75)),g.end-g.left,y(quant(v,.25))-y(quant(v,.75)),c+"20");
+  let path="",prev=0;
+  for(const r of a){
+    const x=g.x(r.t),h=y(r.v),week=a.filter(d=>d.t<=r.t&&d.t>r.t-7*dayMs).map(d=>d.v);
+    g.s+=dot(x,h,a.length>100?2:3,c,.55);
+    if(week.length>=4){path+=(prev===r.t-dayMs?"L":"M")+x+" "+y(median(week));prev=r.t}
+    g.points.push({r,x,y:h,tip:pretty(r.v,k)+(week.length>=4?"\\n7-day median · "+pretty(median(week),k):"")});
+  }
+  g.s+='<path stroke="'+c+'" stroke-width="2.4" fill="none" d="'+path+'"/>';
+  mount(g,k==="pulse"?"Resting heart rate":"Heart rate variability",true);
+  legend(k,[[c,"Daily"],[c,"7-day median","line"]]);
+  const period=i=>a.filter(r=>r.t>lastDay-(i+1)*14*dayMs&&r.t<=lastDay-i*14*dayMs).map(r=>r.v);
+  const l=period(0),p=period(1),enough=Math.min(l.length,p.length)>=7;
+  const diff=enough?Math.round(median(l))-Math.round(median(p)):0;
+  note(k,enough?"The latest 14-day median was <strong>"+pretty(median(l),k)+"</strong>, "+(diff===0?"unchanged from":Math.abs(diff)+" "+unit+(diff>0?" above":" below"))+" the previous fortnight.":"The middle half of readings fell between "+num(quant(v,.25))+" and "+pretty(quant(v,.75),k)+".",
+    a.length+" readings · "+(enough?l.length+" recent and "+p.length+" prior days compared.":"At least 7 readings per fortnight needed for a trend."));
+}
+function pairs(){
+  const k=$("compare").value,prior=k==="steps"||k==="workouts";
+  $("pairSub").textContent="Sleep duration along the bottom · "+({steps:"steps on the previous day",workouts:"session minutes on the previous day",pulse:"resting heart rate (bpm) on the wake date",hrv:"HRV (ms) on the wake date"})[k]+" up the side. "+(k==="workouts"?"Workout days only.":"");
+  const a=subset.map(r=>({...r,v:measure(iso(r.t-(prior?dayMs:0)),k)})).filter(r=>r.v!=null);
+  if(!a.length)return blankChart("pair","No matching records. Try a different measure or time range.");
+  const g=axes("pairPlot",240,42,18),values=a.map(r=>r.v);
+  const y=scale(g,Math.max(...values)+1,prior?0:Math.max(0,Math.min(...values)-2));
+  const max=Math.max(10,Math.ceil(Math.max(...a.map(r=>r.m))/120)*2),x=m=>g.left+m/(max*60)*(g.end-g.left);
+  for(let i=0;i<=max;i+=2)g.s+=textAt(x(i*60),g.b+20,i+"h");
+  g.s+=line(x(480),g.top,x(480),g.b,green,1,"4 4");
+  for(const r of a){
+    const px=x(r.m),py=y(r.v);
+    g.s+=dot(px,py,4,r.m<480?blue:green,.66);
+    g.points.push({r,x:px,y:py,tip:(prior?stamp(r.t-dayMs)+" · ":"")+pretty(r.v,k)});
+  }
+  mount(g,"Sleep and "+metricLabels[k]);const low=a.filter(r=>r.m<480).map(r=>r.v),high=a.filter(r=>r.m>=480).map(r=>r.v);
+  legend("pair",[[blue,"Under 8h · "+low.length],[green,"8h or more · "+high.length]]);
+  note("pair",Math.min(low.length,high.length)<5?"Need five matched nights on each side of eight hours to compare medians.":(prior?"On days before":"On mornings after")+" at least eight hours of sleep, you recorded a median of <strong>"+pretty(median(high),k)+"</strong> compared with <strong>"+pretty(median(low),k)+"</strong> for shorter nights.",
+    a.length+" of "+subset.length+" nights matched. This comparison cannot tell you what caused the difference.");
+}
+function drawHealth(){
+  for(const b of $("spanDays").children)seg(b.id,Number(b.dataset.days)===rangeDays);
+  if(!health.size)return;
+  $("signalGrid").hidden=false;
+  movement();heart("pulse","#ffa698");heart("hrv",violet);pairs();
+}
+for(const button of $("spanDays").children){
+  button.id="period"+button.dataset.days;button.onclick=()=>{rangeDays=Number(button.dataset.days);renderExplorer()};
+}
+$("walk").onclick=()=>{training=false;movement();markAll(focusDate)};
+$("train").onclick=()=>{training=true;movement();markAll(focusDate)};
+$("compare").onchange=()=>{pairs();markAll(focusDate)};
+const allKeys=()=>[...new Set([...dates.keys(),...health.keys()])].sort();
+function csvText(workouts){
+  const rows=[workouts?["date_local","activity","start_utc","end_utc","elapsed_seconds"]:["date","weekday","sleep_minutes","sleep_start_london","wake_london","awake_minutes","deep_minutes","light_minutes","rem_minutes","steps","resting_heart_rate_bpm","average_hrv_ms","workout_count","workout_elapsed_seconds","workout_types","today_partial"]];
+  for(const d of allKeys()){
+    const s=sessions.get(d)||{},r=health.get(d)||{},w=workoutsOn(d);
+    if(workouts){for(const [kind,sec,start,end] of w)rows.push([d,kind,start,end,sec]);continue}
+    rows.push([d,weekdays[axis(d)],dates.get(d),s.start==null?null:clock(s.start),s.wake==null?null:clock(s.wake),s.awake,...(s.stages||[null,null,null]),r.steps,r.pulse,r.hrv,w.length||null,w.length?unionSeconds(w):null,w.map(v=>v[0]).join("|"),Number(d===today)]);
+  }
+  // All fields are validated dates, numbers, clock strings, or enum names.
+  return rows.map(row=>row.join(",")).join("\\r\\n")+"\\r\\n";
+}
+function download(workouts){
+  if(!complete)return;
+  const link=document.createElement("a");
+  link.download="cycle-signals-"+(workouts?"workouts":"daily")+"-"+today+".csv";
+  const url=URL.createObjectURL(new Blob([csvText(workouts)],{type:"text/csv;charset=utf-8"}));
+  link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+$("dailyFile").onclick=()=>download(false);
+$("gymFile").onclick=()=>download(true);
+$("retryHealth").onclick=loadHealth;
+async function loadHealth(){
+  if(syncing||cursor||!dates.size)return;
+  syncing=true;complete=false;
+  $("retryHealth").hidden=true;
+  const errors=new Set(),left=Date.parse([...dates.keys()].sort()[0]);
+  let end=Date.parse(today)+dayMs;
+  health.clear();
+  const windows=[];
+  while(end>left){
+    const start=Math.max(left,end-45*dayMs);windows.push([start,end]);end=start;
+  }
+  let finished=0;
+  async function batch(){
+  while(windows.length){
+    const [start,end]=windows.shift();
+    $("signalStatus").textContent="Syncing "+stamp(start)+" – "+stamp(end-dayMs)+"…";
+    try{
+      const res=await fetch("/signals",{method:"POST",headers:{"X-Sleep-History":"1"},body:JSON.stringify({start:iso(start),end:iso(end)}),redirect:"error",cache:"no-store"});
+      if(!res.ok)throw Error();
+      const data=await res.json();
+      for(const [d,row] of Object.entries(data.rows))health.set(d,row);
+      for(const k of data.missing)errors.add(k);
+    }catch{errors.add("Google Health");break}
+    finished++;
+    $("signalStatus").textContent="Syncing health data · "+finished+" batches complete…";
+  }
+  }
+  await Promise.all([batch(),batch(),batch()]);
+  syncing=false;
+  const keys=allKeys(),n=keys.reduce((a,k)=>a+workoutsOn(k).length,0);
+  complete=errors.size===0;
+  $("signalStatus").textContent=complete?(health.size?"Select a day to highlight it across charts. Filters also update sleep patterns.":"No activity or heart readings returned for these dates."):"Incomplete sync · "+[...errors].join(", ")+". Retry before exporting.";
+  $("fileInfo").textContent=complete?keys[0]+" – "+keys.at(-1)+" · "+keys.length+" dates · "+n+" sessions":"Downloads paused until all sources finish.";
+  $("dailyFile").disabled=!complete;$("gymFile").disabled=!complete||!n;$("retryHealth").hidden=complete;
+  const kinds=[...new Set(keys.flatMap(d=>workoutsOn(d).map(w=>w[0])))].sort();
+  $("sport").replaceChildren(new Option("All activities",""),...kinds.map(k=>new Option(k.replaceAll("_"," ").toLowerCase(),k)));
+  renderExplorer();
+  if(["#exports","#signals"].includes(location.hash))$(location.hash.slice(1)).scrollIntoView();
+}
 
 const pause = ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function historyLoad() {
@@ -686,6 +949,8 @@ async function historyLoad() {
       await pause(1500*2**failures);
     }
   }
+  if(location.hash==="#explore")$("explore").scrollIntoView();
+  await loadHealth();
 }
 $("retry").onclick=historyLoad;
 add(${JSON.stringify(packet)});
@@ -704,8 +969,8 @@ export default {
     };
     const reply = (body, status, extra = {}) => new Response(body, {status, headers: {...headers, ...extra}});
     const path = new URL(request.url).pathname;
-    if (!["/", "/history"].includes(path)) return reply("Not found", 404);
-    const more = path === "/history";
+    if (!["/", "/history", "/signals"].includes(path)) return reply("Not found", 404);
+    const more = path !== "/";
     const method = more ? "POST" : "GET";
     if (request.method !== method) return reply("Method not allowed", 405, {Allow: method});
 
@@ -723,6 +988,17 @@ export default {
 
     const today = londonDate.format(new Date());
     const offset = n => new Date(Date.parse(today) + n * day).toISOString().slice(0,10);
+    if(path==="/signals"){
+      if(request.headers.get("X-Sleep-History")!=="1")return reply("Forbidden",403);
+      let start,end;
+      try{
+        ({start,end}=await request.json());
+        const valid=k=>typeof k==="string" && k.length===10 && dayKey(civil(k).date)===k;
+        if(!valid(start)||!valid(end)||start<"1900-01-01"||end>offset(1)||start>=end||Date.parse(end)-Date.parse(start)>90*day)throw Error();
+      }catch{return reply("Invalid date range",400)}
+      try{return reply(JSON.stringify(await signals(env,start,end)),200,{"Content-Type":"application/json"})}
+      catch{return reply("Unavailable",502)}
+    }
     let position = {start: offset(-34), end: offset(1)};
     if (more) {
       if (request.headers.get("X-Sleep-History") !== "1") return reply("Forbidden",403);
