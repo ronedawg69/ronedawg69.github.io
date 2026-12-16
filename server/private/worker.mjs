@@ -482,6 +482,30 @@ header,#signals,#studio,#explore,.download{border-color:var(--line)}
 @media(max-width:850px){#scores{padding:0}#scores article{padding:16px}#scores article:nth-child(3){border-left:0}#scores article:nth-child(n+3){border-top:1px solid var(--line)}#scores svg{width:29%;top:38%}#sleep h1{max-width:100%}#overture{padding:25px 0 0}#range button{padding:6px 7px;flex:auto}nav{min-height:82px}nav div{gap:10px}#scores strong{font-size:22px}#scoreLabel,.sub,#syncLine,#period,.exkey,.finding p{font-size:13px}.plot svg text{font-size:10px}}
 @media(max-width:480px){#scores article{padding:13px 10px}#scores svg{width:26%}#scores strong{font-size:20px}#scores small{font-size:11px}#scores span{font-size:12px}#scores b{font-size:12px}nav div{font-size:11px;gap:9px}nav div:first-of-type{width:100%;justify-content:space-between;gap:4px}#range button{font-size:11px}nav select{font-size:11px}.summaryfoot{gap:4px}}
 
+
+body,nav{background:white;color:#111827}
+#overture h1,header h1,.exhead h2,.panel h3,.download h3,#scores article,#stats b,#insights b,nav a,#detail{color:#111827!important}
+:root{--line:#E5E7EB;--muted:#4b5563}
+#calendar button[data-slice]{border:0;background:none;color:#374151;padding:0;font:inherit;text-align:left;cursor:pointer;white-space:nowrap;min-width:0;overflow:visible;z-index:1}
+#calendar button.avg{text-align:right}
+#calendar button.month-mean{font-weight:600;font-size:clamp(10px,1.05vw,12px);padding-bottom:5px}
+#calendar button.sliceOn,#calendar button[data-slice]:hover{color:#111827!important;text-decoration:underline;text-underline-offset:3px;font-weight:700}
+#calendar .cell{transition:opacity .09s}
+#calendar.filtered .cell:not(.match){opacity:.15!important}
+#calendar.bars .cell.bar{background:#f3f4f6}
+#calendar .cell.edge,#calendar .cell.turn{border-color:white}
+#calendar .cell.c2,#calendar .cell.c3{box-shadow:inset 0 0 0 1px #424c58aa}
+#calendar .cell.chosen{outline:2px solid #111827}
+#scale{flex-wrap:wrap;gap:6px}#scale button{padding:6px 9px;cursor:pointer;font-size:13px}
+#scale i{width:13px;height:13px;border-radius:3px;box-shadow:inset 0 0 0 1px #37415166}
+#scale button.sliceOn{border-color:#111827}
+.readout{flex-wrap:wrap;gap:10px}#detail{min-height:22px}#bandCount{font-size:12px}
+#movePlot rect,#fuelPlot rect,#clockPlot rect{fill-opacity:.87}
+.plot rect:is(.hot,:hover){fill-opacity:1!important}
+#stagePlot rect{stroke:#312e81;stroke-width:.7}
+.plot svg .mainTrace{stroke-width:2.5px}
+.plot svg .tintTrace{stroke-width:11px;opacity:.17;pointer-events:none}
+@media(max-width:740px){#calendar button.month-mean{font-size:10px}#scale button{font-size:11px;padding:5px}#scale{gap:4px}#detail{font-size:12px}}
 </style></head><body><main>
 <nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="28" height="18" fill="none" stroke="#242927" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><div><a href="#overture">Overview</a><a href="#sleep">Sleep</a><a href="#signals">Activity</a><a href="#studio">Analysis</a><a href="#relations">Correlations</a><a href="#exports">CSV ↓</a></div><div id="range" class="switch" role="group" aria-label="Time period for charts"><button data-days="28">28 days</button><button data-days="90">90 days</button><button data-days="0">Full year</button></div><select id="year" aria-label="Calendar year"></select></nav>
 <section id="overture"><h1>Your fortnight</h1>
@@ -492,10 +516,9 @@ header,#signals,#studio,#explore,.download{border-color:var(--line)}
 <p id="stats"></p><p class="sub">Rows and months show means by London wake date. Saturday and Sunday usually cover Friday and Saturday nights.</p>
 <div id="calendar"></div>
 <div class="readout"><div id="detail" aria-live="polite"></div>
-<div class="ramp" aria-label="Sleep duration from zero to ten hours"><div id="gradient"><span id="marker" hidden></span></div>
-<div class="ramp-labels"><span>0h</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10h+</span></div></div></div>
-<footer>
-<div class="legend">Highlight<div class="key" id="scale" role="group" aria-label="Highlight sleep duration"></div><span><i class="missing"></i>No record</span></div><span id="bandCount" role="status"></span></footer>
+<div class="key" id="scale" role="group" aria-label="Highlight sleep duration"></div></div>
+<footer><span id="bandCount" role="status"></span></footer>
+
 <div id="insights"></div>
 <p id="status" role="status">Loading full history…</p><button id="retry" hidden>Retry history</button>
 <section id="explore" aria-label="Sleep patterns" hidden>
@@ -570,14 +593,16 @@ const duration = m => Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m";
 const mean = vals => vals.length ? duration(Math.round(vals.reduce((a,b)=>a+b,0)/vals.length)) : "—";
 const bands=["Under 6h","6–7h","7–8h","8h+"];
 const band=m=>m<360?1:m<420?2:m<480?3:4;
-// Give the common 5–10 hour range more lightness contrast. Both views and
-// the legend use the same scale. Only the length of each bar is linear in minutes.
-const colours=["#ffffff","#f6f6fb","#eeeeF6","#e3e3f1","#d9d9ed","#cccce4","#b6b5d9","#9998c7","#7371ab","#514e87","#302e60"];
-function tone(minutes){
-  const h=Math.max(0,Math.min(10,minutes/60)), i=Math.min(9,Math.floor(h));
-  return "color-mix(in oklab, "+colours[i]+" "+(100*(1-h+i))+"%, "+colours[i+1]+")";
-}
-$("gradient").style.background="linear-gradient(to right in oklab,"+colours.join(",")+")";
+const theme={
+ calendar:["#BD4945","#ED9636","#94CE89","#126044"],
+ sleep:["#E0E7FF","#C7D2FE","#818CF8","#4F46E5","#312E81"],
+ movement:["#FFEDD5","#FED7AA","#FDBA74","#FB923C","#F57525","#EA580C","#AD400A"],
+ heart:["#FFE4E6","#FECDD3","#FDA4AF","#FB7185","#F43F5E","#E11D48","#9F1239"],
+ fitness:["#CCFBF1","#5BCABF","#0D9488","#115E59"],
+ text:"#111827",grid:"#E5E7EB",gap:"#F3F4F6",neutral:"#586271",stages:["#312E81","#C7D2FE","#818CF8"]
+};
+const tone=minutes=>theme.calendar[band(minutes)-1];
+
 function paintBar(el,minutes){
   el.classList.add("bar");
   el.style.setProperty("--fill",Math.min(100,minutes/6)+"%");
@@ -590,23 +615,58 @@ function view(bars){
 }
 $("tiles").onclick=()=>view(false);
 $("bars").onclick=()=>view(true);
-let selected=0;
-function filterDays(){
-  $("calendar").classList.toggle("filtered",!!selected);
-  for(const cell of $("calendar").querySelectorAll(".cell")){
-    cell.classList.toggle("match",!!selected&&cell.classList.contains("c"+selected));
-  }
-  const count=$("calendar").querySelectorAll(".match").length;
-  $("bandCount").textContent=selected?count+" "+(count===1?"night":"nights")+" · "+bands[selected-1]:"";
-  [...$("scale").children].forEach((button,i)=>button.setAttribute("aria-pressed",String(selected===i+1)));
+let locked=null,latest=null;
+const same=(a,b)=>!!a&&!!b&&a.type===b.type&&a.value===b.value;
+function filterDays(q=locked){
+ const container=$("calendar"),values=[];
+ let count=0;
+ container.classList.toggle("filtered",!!q);
+ for(const el of container.querySelectorAll("button.cell")){
+  const k=el.id.slice(1),v=dates.get(k);
+  const match=!!q&&(q.type==="month"?Number(k.slice(5,7))===q.value:q.type==="weekday"?axis(k)===q.value:q.type==="date"?k===q.value:(v==null?0:band(v))===q.value);
+  el.classList.toggle("match",match);
+  if(match){count++;if(v!=null)values.push(v)}
+ }
+ for(const el of document.querySelectorAll("[data-slice]")){
+  el.classList.toggle("sliceOn",same(el.sliceKey,q));
+  el.setAttribute("aria-pressed",String(same(el.sliceKey,locked)));
+ }
+ highlight(q?(q.type==="date"?q.value:null):(chosen||latest));
+ if(q&&q.type!=="date"){
+  $("detail").textContent=q.title+" · "+(values.length?mean(values)+" average · "+values.length+" nights · "+Math.round(100*values.filter(v=>v>=480).length/values.length)+"% at 8h+":count+" dates · No record");
+ }
+ $("bandCount").textContent=locked?"Selection locked · Tap again or press Esc to clear":"";
 }
-bands.forEach((label,i)=>{
-  const button=document.createElement("button");
-  button.textContent=label;
-  button.title="Highlight "+["under 6 hours","6 to under 7 hours","7 to under 8 hours","8 hours or more"][i];
-  button.onclick=()=>{selected=selected===i+1?0:i+1;filterDays()};
-  $("scale").append(button);
+function connect(el,type,value,title){
+ const q={type,value,title};el.sliceKey=q;
+ if(type!=="date"){
+  el.dataset.slice=type;
+  el.setAttribute("aria-label",title+" · Highlight "+(type==="weekday"?"weekday":type));
+  el.onfocus=()=>{if(!locked)filterDays(q)};
+  el.onblur=()=>filterDays();
+ }
+ el.onpointerenter=e=>{if(e.pointerType!=="touch"&&!locked)filterDays(q)};
+ el.onpointerleave=()=>filterDays();
+ el.onclick=()=>{
+  locked=same(locked,q)?null:q;
+  if(type==="date"){
+   chosen=locked?value:null;
+   pinNight(chosen);
+  }
+  filterDays();
+ };
+ return el;
+}
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&locked){locked=null;chosen=null;pinNight(null);filterDays()}
 });
+[...bands,"No record"].forEach((label,i)=>{
+ const el=connect(document.createElement("button"),"duration",i===4?0:i+1,label);
+ const chip=document.createElement("i");
+ if(i===4)chip.className="missing";else chip.style.background=theme.calendar[i];
+ el.append(chip,document.createTextNode(label));$("scale").append(el);
+});
+
 const narrow = matchMedia("(max-width:740px)");
 const dayMs = 86400000, weekdays = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 let year = Number(today.slice(0,4)), cursor, chosen;
@@ -622,8 +682,6 @@ function highlight(key) {
   $("calendar").querySelector(".chosen")?.classList.remove("chosen");
   if(key) $("d"+key)?.classList.add("chosen");
   const m=dates.get(key);
-  $("marker").hidden=m==null;
-  if(m!=null)$("marker").style.left=Math.min(100,m/6)+"%";
   $("detail").textContent=key?describe(key):"Select a day for details";
   $("calendar").querySelectorAll(".axis-active").forEach(el=>el.classList.remove("axis-active"));
   if(key){
@@ -660,14 +718,14 @@ function draw() {
     chart.className="chart";
     chart.style.gridTemplateColumns=(small?"25px":"38px")+" repeat("+cols+",minmax(0,1fr))"+(small?"":" 58px");
     function label(text,col,row,cls=""){
-      const item=document.createElement("span");
+      const item=document.createElement(cls.includes("row")||cls.includes(" mon")?"button":"span");
       item.textContent=text;item.className=cls;
       item.style.gridColumn=col;item.style.gridRow=row;chart.append(item);
       return item;
     }
     weekdays.forEach((d,i)=>{
-      label(d,1,i+3,"row"+i+(i>=5?" weekend":""));
-      if(!small)label(mean(byDay[i]),cols+2,i+3,"avg row"+i);
+      connect(label(d,1,i+3,"row"+i+(i>=5?" weekend":"")),"weekday",i,d);
+      if(!small)connect(label(mean(byDay[i]),cols+2,i+3,"avg row"+i),"weekday",i,d);
     });
     label("Avg",1,2,"month-mean");
     if(!small)label("Avg",cols+2,2,"month-mean avg");
@@ -677,11 +735,11 @@ function draw() {
         const index=Number(key.slice(5,7))-1, logged=byMonth[index];
         const name=fmt(new Date(ms),{month:"long"});
         const mark=" mon"+(index+1);
-        label(name.slice(0,3),col,1,"month"+mark);
+        connect(label(name.slice(0,3),col,1,"month"+mark),"month",index+1,name);
         const average=cursor?"…":mean(logged);
         const item=label(average,col,2,"month-mean"+mark+(logged.length?"":" empty"));
         item.title=name+" · "+(cursor?"Loading history":logged.length?average+" average across "+logged.length+" recorded "+(logged.length===1?"night":"nights"):"No recorded nights");
-        item.setAttribute("aria-label",item.title);
+        connect(item,"month",index+1,name);item.setAttribute("aria-label",item.title);item.removeAttribute("title");
       }
       const future=ms<since||ms>until, m=dates.get(key);
       const cell=document.createElement(future?"span":"button");
@@ -694,23 +752,21 @@ function draw() {
       if(!future){
         cell.setAttribute("aria-label",describe(key));
         cell.tabIndex=key===(chosen||last||today)?0:-1;
-        cell.onpointerenter=()=>highlight(key);
-        cell.onfocus=cell.onclick=()=>{
-          container.querySelector('[tabindex="0"]')?.setAttribute("tabindex","-1");
-          cell.tabIndex=0;chosen=key;highlight(key);pinNight(key);
+        connect(cell,"date",key,describe(key));
+        cell.onfocus=()=>{
+          container.querySelector('.cell[tabindex="0"]')?.setAttribute("tabindex","-1");
+          cell.tabIndex=0;if(!locked)highlight(key);
         };
         cell.onkeydown=e=>{
           const days={ArrowLeft:-7,ArrowRight:7,ArrowUp:-1,ArrowDown:1}[e.key];
-          if(days){e.preventDefault();$("d"+iso(ms+dayMs*days))?.focus()}
+          if(days){locked=null;filterDays();e.preventDefault();$("d"+iso(ms+dayMs*days))?.focus()}
         };
       }
       chart.append(cell);
     }
     container.append(chart);
   }
-  filterDays();
-  container.onpointerleave=()=>highlight(chosen||last);
-  highlight(chosen||last);
+  latest=last;filterDays();
   renderExplorer();
 }
 function add(packet) {
@@ -727,10 +783,10 @@ function add(packet) {
   draw();
   $("status").textContent=(cursor?"Loading full history… · ":"")+"London wake dates · Main sleep only · Completed days";
 }
-yearBox.onchange=()=>{year=Number(yearBox.value);chosen=null;rangeDays=0;draw()};
+yearBox.onchange=()=>{locked=null;year=Number(yearBox.value);chosen=null;rangeDays=0;draw()};
 narrow.addEventListener("change",draw);
 let rangeDays=0, rolling=7, share=false, focusDate=null, subset=[], allRows=[], firstDay, lastDay;
-const green="#59568F",violet="#9896bf",gold="#34325a",blue="#aaa9ce",muted="#565c59";
+const green=theme.sleep[3],violet=theme.sleep[2],gold=theme.sleep[4],blue=theme.sleep[2],muted=theme.neutral;
 const average=a=>a.reduce((x,y)=>x+y,0)/a.length;
 const quant=(a,p)=>{const v=[...a].sort((x,y)=>x-y), k=(v.length-1)*p,i=Math.floor(k);return v[i]+(v[Math.ceil(k)]-v[i])*(k-i)};
 const median=a=>quant(a,.5), dur=m=>duration(Math.round(m));
@@ -744,7 +800,7 @@ const nightTitle=r=>weekdays[axis(r.key)]+" "+stamp(r.t)+(r.m==null?"":" · "+du
 const seg=(id,on)=>$(id).setAttribute("aria-pressed",String(on));
 const note=(id,msg,extra="")=>$(id+"Note").innerHTML="<p>"+msg+"</p>"+(extra?"<details><summary>About this comparison</summary><small>"+extra+"</small></details>":"");
 const legend=(id,items)=>$(id+"Key").innerHTML=items.map(([c,s,cls])=>'<span><i class="'+(cls||"")+'" style="--c:'+c+'"></i>'+s+'</span>').join("");
-const line=(x,y,x2,y2,c="#dfe2df",w=1,dash="")=>'<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'" stroke-linecap="round"/>';
+const line=(x,y,x2,y2,c="#E5E7EB",w=1,dash="")=>'<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'" stroke-linecap="round"/>';
 const textAt=(x,y,s,a="middle",cls="")=>'<text x="'+x+'" y="'+y+'" text-anchor="'+a+'" class="'+cls+'">'+s+'</text>';
 const dot=(x,y,r,c,o=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" opacity="'+o+'"/>';
 const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>';
@@ -765,7 +821,7 @@ function timeAxis(g){
 function hoursAxis(g,max,step,goal=false){
   for(let i=0;i<=max;i+=step){
     const y=g.y(i,max),target=goal&&i===480;
-    g.s+=line(g.left,y,g.end,y,target?neutral:"#dfe2df",1,target?"4 5":"")+textAt(g.left-7,y+4,i/60+"h","end");
+    g.s+=line(g.left,y,g.end,y,target?neutral:"#E5E7EB",1,target?"4 5":"")+textAt(g.left-7,y+4,i/60+"h","end");
   }
 }
 function showReadout(key){
@@ -791,6 +847,10 @@ function mount(g,label,vertical=false){
   const {el,points,w,h}=g;
   chartState.set(el.id,g);
   el.innerHTML='<svg aria-hidden="true" viewBox="0 0 '+w+' '+h+'" height="'+h+'">'+g.s+'<g class="focuspoint"></g></svg><div hidden class="bubble"></div>';
+  for(const path of el.querySelectorAll('svg path[fill="none"]')){
+    const tint=path.cloneNode(false);tint.classList.add("tintTrace");path.before(tint);path.classList.add("mainTrace");
+  }
+  const bars=el.querySelectorAll("svg rect");
   const tip=el.querySelector(".bubble");
   el.tabIndex=points.length?0:-1;
   el.setAttribute("aria-label",label+(points[0]?.group?". Arrow keys explore groups.":". Arrow keys explore dates. Enter selects a night."));
@@ -798,6 +858,7 @@ function mount(g,label,vertical=false){
   let active=-1;
   function visit(i){
     const p=points[i];if(!p)return;
+    if(bars.length===points.length){bars[active]?.classList.remove("hot");bars[i]?.classList.add("hot")}
     active=i;
     tip.textContent=(p.group||nightTitle(p.r))+"\\n"+p.tip;
     tip.hidden=false;
@@ -815,9 +876,9 @@ function mount(g,label,vertical=false){
   function pick(i){
     if(i<0)return;
     visit(i);if(points[i].group)return;const key=points[i].r.key;
-    chosen=key;highlight(key);pinNight(key);
+    locked=null;chosen=key;filterDays();pinNight(key);
   }
-  function leave(){tip.hidden=true;markAll(focusDate)}
+  function leave(){bars[active]?.classList.remove("hot");tip.hidden=true;markAll(focusDate)}
   el.onpointermove=e=>{if(e.pointerType!=="touch")visit(hit(e))};
   el.onpointerleave=el.onblur=leave;
   el.onclick=e=>pick(hit(e));
@@ -860,7 +921,7 @@ function trendChart(){
 function weekdayChart(){
   const g=axes("weekPlot",247,32,60),max=Math.max(600,120*Math.ceil(Math.max(...subset.map(r=>r.m))/120));
   const X=m=>g.left+m/max*(g.end-g.left);
-  for(let m=0;m<=max;m+=120){const x=X(m);g.s+=line(x,2,x,g.b,m===480?"#69716d":"#dfe2df",1,"3 4")+textAt(x,g.b+20,m/60+"h")}
+  for(let m=0;m<=max;m+=120){const x=X(m);g.s+=line(x,2,x,g.b,m===480?"#69716d":"#E5E7EB",1,"3 4")+textAt(x,g.b+20,m/60+"h")}
   const groups=[];
   weekdays.forEach((w,i)=>{
     const group=subset.filter(r=>r.w===i), a=group.map(r=>r.m),y=(i+.5)*g.b/7;
@@ -909,7 +970,7 @@ function timingChart(){
 }
 function stagesChart(){
   const g=axes("stagePlot",204,39),data=subset.filter(r=>r.stages);
-  const names=["Deep","Light","REM"],colours=["#393762","#c3c1df","#7774ad"];
+  const names=["Deep","Light","REM"],colours=theme.stages;
   const sum=r=>r.stages.reduce((a,b)=>a+b,0);
   const max=share?100:Math.max(600,120*Math.ceil(Math.max(0,...data.map(sum))/120));
   if(share){
@@ -963,7 +1024,7 @@ function renderExplorer(){
   const from=firstDay,to=lastDay;firstDay=subset[0].t;lastDay=subset.at(-1).t;if(detailed)trendChart();else weekly(true,subset);weekdayChart();timingChart();if(detailed)stagesChart();else monthlyStages();firstDay=from;lastDay=to;
   showReadout(focusDate);markAll(focusDate);
 }
-for(const button of $("range").children)button.onclick=()=>{rangeDays=Number(button.dataset.days);draw()};
+for(const button of $("range").children)button.onclick=()=>{locked=null;chosen=null;rangeDays=Number(button.dataset.days);draw()};
 $("roll7").onclick=()=>{rolling=7;renderExplorer()};
 $("roll28").onclick=()=>{rolling=28;renderExplorer()};
 $("timeMode").onclick=()=>{share=false;renderExplorer()};
@@ -1015,7 +1076,7 @@ function movement(){
   $("sport").hidden=!training;
   const k=training?"workouts":"steps",a=series(k).map(r=>training?{...r,v:unionSeconds(selectedWorkouts(r.key))/60}:r).filter(r=>!training||r.v>0),c=warm;
   seg("walk",!training);seg("train",training);
-  $("moveSub").textContent=(training?"Session minutes by start date. Overlaps count once.":"Daily step totals.")+" Dark green weekdays · Sage weekends.";
+  $("moveSub").textContent=(training?"Session minutes by start date. Overlaps count once.":"Daily step totals.")+" Orange weekdays · Dark orange weekends.";
   if(!a.length)return blankChart("move","No "+metricLabels[k]+" recorded in this period.");
   if(!training&&!detailed){$("moveSub").textContent="Weekly median of recorded daily steps";return weekly(false,a)}
   const g=axes("movePlot",222,42),y=scale(g,Math.max(1,...a.map(r=>r.v))),width=Math.max(.8,(g.end-g.left)/((lastDay-firstDay)/dayMs+1)*.76);
@@ -1113,7 +1174,7 @@ $("dailyFile").onclick=()=>download(false);
 $("gymFile").onclick=()=>download(true);
 $("retryHealth").onclick=loadHealth;
 
-const ink="#252a28",grid="#dfe2df";
+const ink=theme.text,grid=theme.grid;
 
 const units={sleep:"asleep",active:"active kcal",total:"kcal",steps:"steps",vo2:"ml/kg/min",hrv:"ms",pulse:"bpm",resp:"breaths/min",change:"°C",oxy:"%",temp:"°C",km:"km",still:"min",minutes:"min",azm:"zone min",workouts:"min",deep:"min",rem:"min",awake:"min",kg:"kg",floors:"floors",speed:"km/h"};
 const metric=(k,f)=>f==="sleep"?dates.get(k):f==="deep"?sessions.get(k)?.stages?.[0]:f==="rem"?sessions.get(k)?.stages?.[2]:f==="awake"?sessions.get(k)?.awake:measure(k,f);
@@ -1155,9 +1216,9 @@ function weekly(isSleep,a){
  const max=Math.max(isSleep?540:1,...groups.map(val));
  let y;
  if(isSleep){
-  const floor=Math.max(0,Math.floor(Math.min(360,...groups.map(val))/60)*60),hi=Math.ceil(max/60)*60;
+  const floor=Math.max(0,Math.floor(Math.min(360,...groups.map(val))/120)*120),hi=Math.ceil(max/120)*120;
   y=n=>g.y(n-floor,hi-floor);
-  for(let i=floor;i<=hi;i+=hi-floor>360?120:60)g.s+=line(g.left,y(i),g.end,y(i),grid)+textAt(g.left-7,y(i)+4,i/60+"h","end");
+  for(let i=floor;i<=hi;i+=120)g.s+=line(g.left,y(i),g.end,y(i),grid)+textAt(g.left-7,y(i)+4,i/60+"h","end");
   g.s+=line(g.left,y(480),g.end,y(480),neutral,1.5,"5 5");
  }else y=scale(g,max);
  timeAxis(g);
@@ -1165,7 +1226,7 @@ function weekly(isSleep,a){
  for(const b of groups){
   const x=g.x(b.t),v=val(b),py=y(v),width=Math.min(54,(g.end-g.left)*5.2/((lastDay-firstDay)/dayMs+1));
   if(isSleep){
-   if(prev&&b.start===prev.end+dayMs)g.s+=line(prev.x,prev.py,x,py,green,3);
+   if(prev&&b.start===prev.end+dayMs)g.s+=line(prev.x,prev.py,x,py,green+"2B",11)+line(prev.x,prev.py,x,py,green,2.5);
    g.s+=dot(x,py,4.5,green)+dot(x,py,1.9,"white");
    prev={x,py,end:b.end};
   }else g.s+=rect(x-width/2,py,width,g.b-py,warm);
@@ -1179,7 +1240,7 @@ function monthlyStages(){
  const data=subset.filter(r=>r.stages&&r.stages.some(Boolean));
  if(!data.length)return blankChart("stage","No complete stage estimates.");
  const g=axes("stagePlot",218,42,12),a=periodGroups(data,true),w=(g.end-g.left)/a.length;
- const names=["Deep","Light","REM"],tones=["#393762","#c3c1df","#7774ad"];
+ const names=["Deep","Light","REM"],tones=theme.stages;
  const parts=a.map(b=>names.map((_,i)=>average(b.items.map(r=>r.stages[i]))));
  const total=p=>p.reduce((s,x)=>s+x,0),hi=share?100:Math.max(600,Math.ceil(Math.max(...parts.map(total))/120)*120);
  if(!share)hoursAxis(g,hi,120);
@@ -1290,17 +1351,17 @@ function recovery(){
  keys.forEach((k,i)=>{
    const a=series(k),v=a.map(r=>r.v),lo=quant(v,.25),hi=quant(v,.75),y=29+i*40;
    g.s+=labelAt(0,y+4,names[i],ink,11);
-   g.s+=rect(g.left,y-14,g.end-g.left,28,"#e4e2e3");
+   g.s+=rect(g.left,y-14,g.end-g.left,28,"#E5E7EB");
    for(const r of a){
      const x=g.x(r.t),n=r.v<lo?0:r.v>hi?2:1;
      counts[r.key]=(counts[r.key]||0)+1;
      if(n!==1)extreme[r.key]=(extreme[r.key]||0)+1;
-     g.s+=rect(x-width/2,y-14,Math.max(.7,width-.65),28,k==="oxy"?"#676471":["#e0bec6","#bf8190","#813c4c"][n]);
+     g.s+=rect(x-width/2,y-14,Math.max(.7,width-.65),28,k==="oxy"?theme.neutral:(k==="resp"?[theme.fitness[1],theme.fitness[2],theme.fitness[3]]:k==="temp"?theme.sleep.slice(2):[theme.heart[2],theme.heart[5],theme.heart[6]])[n]);
      g.points.push({r,x,y,tip:names[i]+" · "+formatValue(r.v,k)+"\\nMiddle half · "+formatValue(lo,k)+" – "+formatValue(hi,k)});
    }
  });
  g.points.sort((a,b)=>a.r.t-b.r.t);mount(g,"Recovery readings by date");
- legend("recover",[["#e0bec6","Lower quarter"],["#bf8190","Middle half"],["#813c4c","Upper quarter"],["#676471","Oxygen recorded"]]);
+ legend("recover",[[theme.heart[2],"Lower quarter"],[theme.heart[5],"Middle half"],[theme.heart[6],"Upper quarter"],[theme.neutral,"Oxygen recorded"]]);
  const full=Object.keys(counts).filter(d=>counts[d]===5),outliers=full.filter(d=>extreme[d]>=4);
  note("recover",full.length>=10?"On <strong>"+outliers.length+" of "+full.length+" complete dates</strong>, four or more readings were outside their usual middle half.":"Only "+full.length+" dates have all five measurements.",outliers.length?"Most recent · "+outliers.slice(-3).map(d=>stamp(Date.parse(d))).join(", ")+". A mix of high and low values can contribute.":"Quartiles are calculated separately for each measure.");
 }
@@ -1362,7 +1423,7 @@ function bodyClock(){
  c.font="11px system-ui";c.fillStyle=ink;c.textAlign="center";
  const hh=n=>String(n).padStart(2,"0")+":00";
  for(let i=0;i<24;i+=w<550?4:2)c.fillText(hh(i),left+(i+.5)*wide,15);
- const ramp=mode==="heart"?["#f5e7eb","#e7cdd3","#d7aeb8","#c78f9c","#b76e80","#994C5B","#64313b"]:mode==="active"?["#f6ebdf","#ecd6bf","#e1bf9a","#d0a373","#bb844e","#A66B32","#754619"]:["#e2efe6","#c7dfd1","#a5cbb6","#80b89b","#528c70","#28634D","#153d2d"];
+ const ramp=mode==="heart"?theme.heart:theme.movement;
  const low=mode==="heart"?quant(values,.05):0,cap=quant(values.filter(n=>n>0).length?values.filter(n=>n>0):values,.95);
  const fmtHour=n=>n==null?"No reading":mode==="heart"?num(n)+" bpm":formatValue(n,mode);
  c.textAlign="right";let last=-100;
@@ -1372,7 +1433,7 @@ function bodyClock(){
     c.fillStyle=ink;c.fillText(stamp(Date.parse(keys[i])),left-6,y+5);last=y;
    }
    slots.forEach((v,j)=>{
-    c.fillStyle=v==null?"#e4e2e3":ramp[Math.round(Math.min(1,Math.max(0,(v-low)/(cap-low||1)))*(ramp.length-1))];
+    c.fillStyle=v==null?"#E5E7EB":ramp[Math.round(Math.min(1,Math.max(0,(v-low)/(cap-low||1)))*(ramp.length-1))];
     c.fillRect(left+j*wide,y,wide-.7,pitch-.15);
    });
  });
@@ -1397,7 +1458,7 @@ function bodyClock(){
   e.preventDefault();marker.hidden=false;
   selectHour(i+(e.key==="ArrowDown")-(e.key==="ArrowUp"),j+(e.key==="ArrowRight")-(e.key==="ArrowLeft"));
  };
- legend("clock",ramp.map((x,i)=>[x,i===0?fmtHour(low):i===6?fmtHour(cap)+"+":""]).concat([["#e4e2e3","Missing"]]));
+ legend("clock",ramp.map((x,i)=>[x,i===0?fmtHour(low):i===6?fmtHour(cap)+"+":""]).concat([["#E5E7EB","Missing"]]));
  const bins=data[0].map((_,hour)=>{const a=data.filter((row,i)=>keys[i]!==today&&row[hour]!=null).map(row=>row[hour]);return {hour,n:a.length,m:average(a)}}).filter(b=>b.n>=7).sort((a,b)=>b.m-a.m);
  note("clock",bins.length?"<strong>"+hh(bins[0].hour)+"–"+hh((bins[0].hour+1)%24)+"</strong> had the highest recorded hourly mean at "+fmtHour(bins[0].m)+" across "+bins[0].n+" dates.":"Each hour needs seven recorded dates to compare means.","Only recorded hours contribute. The colour scale caps at the 95th percentile of positive readings. Repeated London hours are combined on the chart and separate in the CSV.");
 }
@@ -1501,7 +1562,7 @@ async function loadHealth(){
 }
 
 const events=new Map();
-const markColour="#ffffff",warm="#28634D",weekendColour="#80ad96",teal="#994C5B",slate="#426B89",neutral="#606863",ochre="#A66B32";
+const markColour="#fff",warm=theme.movement[5],weekendColour=theme.movement[6],teal=theme.heart[5],slate=theme.fitness[2],neutral=theme.neutral,ochre=warm;
 function compact(n){
  const sign=n<0?"−":"",a=Math.abs(n),scale=a>=999500?1e6:a>=999.5?1000:1,x=a/scale;
  return sign+(x>=10?Math.round(x):+(Math.round(x*10)/10).toFixed(1))+(scale===1e6?"M":scale===1000?"K":"");
