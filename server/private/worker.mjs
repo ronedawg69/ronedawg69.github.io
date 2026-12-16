@@ -2,6 +2,26 @@ const sleepEndpoint = "https://health.googleapis.com/v4/users/me/dataTypes/sleep
 const londonDate = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/London"});
 const day = 86_400_000;
 
+const localClock = new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/London",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+function clockMinutes(t) {
+  if (!Number.isFinite(t)) return null;
+  const [h,m] = localClock.format(t).split(":").map(Number);
+  return h*60+m;
+}
+function minutesOrNull(x) {
+  return /^\d+$/.test(String(x)) && Number.isSafeInteger(Number(x)) ? Number(x) : null;
+}
+function sessionDetails(sleep,wakeTime) {
+  const start = Date.parse(sleep.interval.startTime);
+  const summaries = Array.isArray(sleep.summary.stagesSummary) ? sleep.summary.stagesSummary : [];
+  const stages = ["DEEP","LIGHT","REM"].map(name=>minutesOrNull(summaries.find(s=>s.type===name)?.minutes));
+  return {
+    start:start<wakeTime?clockMinutes(start):null, wake:clockMinutes(wakeTime),
+    awake:minutesOrNull(sleep.summary.minutesAwake),
+    stages:stages.every(v=>v!==null) && stages.some(Boolean) ? stages : null
+  };
+}
+
 async function loadSleep(env, start, end, pageToken) {
   const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -23,9 +43,9 @@ async function loadSleep(env, start, end, pageToken) {
   const earliest = new Date(Date.parse(start) - 3600000).toISOString();
   url.searchParams.set("filter", 'sleep.interval.end_time >= "' + earliest + '" AND sleep.interval.end_time < "' + end + 'T00:00:00Z"');
   url.searchParams.set("pageSize", "25");
-  url.searchParams.set("fields", "nextPageToken,dataPoints(sleep(interval(endTime),metadata(mainSleep),summary(minutesAsleep)))");
+  url.searchParams.set("fields", "nextPageToken,dataPoints(sleep(interval(startTime,endTime),metadata(mainSleep),summary(minutesAsleep,minutesAwake,stagesSummary(type,minutes))))");
   if (pageToken) url.searchParams.set("pageToken", pageToken);
-  const nights = new Map();
+  const nights = new Map(), details = {};
   for (let page = 0; page < 8; page++) {
     const response = await fetch(url, {
       headers: {Authorization: `Bearer ${token}`},
@@ -42,10 +62,11 @@ async function loadSleep(env, start, end, pageToken) {
       const date = londonDate.format(wakeTime);
       if (date >= start && date < end && Number(minutes) > (nights.get(date) ?? -1)) {
         nights.set(date, Number(minutes));
+        details[date]=sessionDetails(sleep,wakeTime);
       }
     }
-    if (!nextPageToken) return {nights: [...nights]};
-    if (page === 7) return {nights: [...nights], nextPageToken};
+    if (!nextPageToken) return {details,nights: [...nights]};
+    if (page === 7) return {details,nights: [...nights], nextPageToken};
     url.searchParams.set("pageToken", nextPageToken);
   }
 }
@@ -153,8 +174,57 @@ nav{height:48px}header{margin-top:20px}#calendar{margin:23px 0 15px}
 .chart{font-size:10px;gap:2px}.cell{height:clamp(13px,2.25vh,22px);border-radius:2px}
 #stats{font-size:12px}.month{padding-bottom:2px}footer{font-size:11px}#status{margin-top:14px}
 }
+
+:root{--aqua:#8de7c0;--sky:#82bcff;--lilac:#beacff;--sun:#ffd28a;--faint:#9cabab}
+html{scroll-padding-top:12px}
+nav div{display:flex;align-items:center;gap:20px}
+nav div a{color:var(--mint)}
+#explore{margin-top:36px;border-top:1px solid var(--line);padding-top:30px}
+#explore[hidden]{display:none}
+.exhead,.charthead,.inline,.exkey,.nightline{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.exhead,.charthead{justify-content:space-between}
+.exhead h2{font:normal clamp(32px,4vw,46px)/1.1 Georgia,serif;letter-spacing:-.045em;margin:0}
+#period,.sub,.exkey,.explainer{color:#a8b9b9;font-size:12px;line-height:1.55;margin:6px 0 0}
+#range button,.mode button{font-size:12px;padding:7px 11px}
+.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
+.panel{background:linear-gradient(150deg,#162225,#111b1e 72%);border:1px solid #ffffff16;border-radius:16px;min-width:0;padding:clamp(16px,2.1vw,26px);display:flex;flex-direction:column}
+.wide{grid-column:1/-1}
+.panel h3{font-size:20px;line-height:1.3;letter-spacing:-.03em;margin:0;font-weight:550}
+.kicker{color:var(--aqua);font-size:10px;text-transform:uppercase;font-weight:650;letter-spacing:.15em;margin-bottom:7px}
+#scatter .kicker{color:var(--lilac)}#weekdist .kicker{color:var(--sun)}#staged .kicker{color:var(--sky)}
+.plot{position:relative;min-width:0;margin:12px 0 4px;cursor:crosshair;touch-action:pan-y;outline-offset:3px}
+.plot:focus-visible{outline:1px solid var(--mint)}
+.plot svg{width:100%;display:block;overflow:visible}
+.plot svg text{font:11px system-ui,sans-serif;font-variant-numeric:tabular-nums;fill:#acbec0}
+.plot svg .em{font-weight:600;fill:#f4f7f5}
+.exkey{gap:6px 16px;margin:0}
+.exkey span{display:inline-flex;gap:6px;align-items:center}
+.exkey i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.exkey i.line{width:18px;height:3px;border-radius:2px}
+.exkey i.diamond{border-radius:1px;transform:rotate(45deg)}
+.bubble{position:absolute;max-width:calc(100% - 4px);pointer-events:none;z-index:4;box-shadow:0 8px 28px #0006;color:#142124;background:#f3faf7;padding:9px 12px;border-radius:8px;line-height:1.6;font-size:12px;white-space:pre-line}
+.bubble::first-line{font-weight:700}
+.focuspoint{pointer-events:none}
+.finding{margin-top:auto;padding-top:16px}
+.finding p{border-top:1px solid var(--line);padding-top:14px;margin:0;color:#d0dedd;line-height:1.55;font-size:14px}
+.finding strong{color:var(--aqua);font-weight:600}
+.finding small{display:block;color:#a8b9b9;margin-top:5px;font-size:12px}
+#cutoff{font-size:12px;padding:6px 9px}
+.nightline{margin:16px 0 0;color:#bfcfce;font-size:12px;gap:5px 16px;min-height:24px}
+.nightline b{color:#fff;font-weight:550}
+.nightline button{border:none;background:none;color:var(--mint);cursor:pointer;padding:3px 0;font-size:12px}
+.nightline a{color:var(--mint);text-decoration:underline;text-underline-offset:3px}
+#explore a:hover,.nightline button:hover{color:white}
+.exfoot{display:flex;justify-content:space-between;gap:20px;align-items:baseline}
+.exfoot a{white-space:nowrap;color:var(--mint);font-size:12px}
+details.explainer{max-width:820px}
+.explainer summary{cursor:pointer}
+@media(max-width:920px){.panels{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.panel{border-radius:12px;padding:15px 12px}.panel h3{font-size:18px}.panels{gap:12px}.plot svg text{font-size:10px}.finding p{font-size:13px}.exkey{font-size:11px;gap:6px 11px}.nightline{gap:5px 12px}.exhead{gap:14px}#range{width:100%}#range button{flex:1;padding:7px 4px}nav div{gap:10px}.exfoot{flex-wrap:wrap}}
+
+#explore [hidden]{display:none}
 </style></head><body><main>
-<nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="28" height="18" fill="none" stroke="#9cf3c4" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><span>Private</span></nav>
+<nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="28" height="18" fill="none" stroke="#9cf3c4" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><div><a href="#explore">Patterns ↓</a><span>Private</span></div></nav>
 <header><h1>Sleep calendar</h1><div class="controls"><div class="switch" role="group" aria-label="Calendar style"><button id="tiles" aria-pressed="true">Heatmap</button><button id="bars" aria-pressed="false">Bars</button></div><select id="year" aria-label="Calendar year"></select></div></header>
 <p id="stats"></p>
 <div id="calendar"></div>
@@ -165,9 +235,39 @@ nav{height:48px}header{margin-top:20px}#calendar{margin:23px 0 15px}
 <div class="legend">Highlight<div class="key" id="scale" role="group" aria-label="Highlight sleep duration"></div><span><i class="missing"></i>No record</span></div><span id="bandCount" role="status"></span></footer>
 <div id="insights"></div>
 <p id="status" role="status">Loading full history…</p><button id="retry" hidden>Retry history</button>
+<section id="explore" aria-label="Sleep patterns" hidden>
+<div class="exhead"><div><h2>Sleep patterns</h2><p id="period"></p></div>
+<div id="range" class="switch" role="group" aria-label="Time period for charts"><button data-days="28">28 days</button><button data-days="90">90 days</button><button data-days="0">Full year</button></div></div>
+<div class="nightline" id="night" aria-live="polite"></div>
+<div class="panels">
+<article class="panel wide" id="trend">
+<div class="charthead"><div><div class="kicker">01 &nbsp; / &nbsp; Duration</div><h3>Are you getting more sleep?</h3></div>
+<div class="switch mode" role="group" aria-label="Rolling average"><button id="roll7">7 days</button><button id="roll28">28 days</button></div></div>
+<p class="sub">Each dot is a night. The line shows your rolling average against an eight-hour goal.</p>
+<div id="trendPlot" class="plot"></div>
+<div class="exkey" id="trendKey"></div><div class="finding" id="trendNote"></div></article>
+<article class="panel" id="weekdist">
+<div class="kicker">02 &nbsp; / &nbsp; Weekly rhythm</div><h3>Which mornings stand out?</h3>
+<p class="sub">One dot per night, grouped by the day you woke up.</p>
+<div id="weekPlot" class="plot"></div>
+<div class="exkey" id="weekKey"></div><div class="finding" id="weekNote"></div></article>
+<article class="panel" id="scatter">
+<div class="kicker">03 &nbsp; / &nbsp; Timing</div><h3>What changes with a later start?</h3>
+<p class="sub">Recorded start time across the bottom, hours asleep up the side.</p>
+<div id="startPlot" class="plot"></div>
+<div class="charthead"><div class="exkey" id="startKey"></div><label class="sub">Split at <select id="cutoff" aria-label="Compare sleep starting before or after"><option value="1320">22:00</option><option value="1380">23:00</option><option value="1440" selected>Midnight</option><option value="1500">01:00</option><option value="1560">02:00</option></select></label></div>
+<div class="finding" id="startNote"></div></article>
+<article class="panel wide" id="staged">
+<div class="charthead"><div><div class="kicker">04 &nbsp; / &nbsp; Sleep stages</div><h3>How did the night break down?</h3></div>
+<div class="switch mode" role="group" aria-label="Stage measure"><button id="timeMode">Hours</button><button id="shareMode">Share</button></div></div>
+<p class="sub">Tracker estimates for nights with all three stages. Gaps mean no complete breakdown.</p>
+<div id="stagePlot" class="plot"></div><div class="exkey" id="stageKey"></div><div class="finding" id="stageNote"></div></article>
+</div>
+<div class="exfoot"><details class="explainer"><summary>How these charts work</summary><p>Main sessions only, grouped by London wake date. A missing record never counts as zero. Start means the recorded session start, which can differ from when you fell asleep. We group times from noon to the following noon so midnight stays in the middle of a night.</p><p>Rolling averages need at least four recorded nights in seven days or 16 in 28. They can include earlier nights from the selected year. The weekday bands cover the middle half of recorded durations. Stage shares use the sum of reported deep, light and REM minutes, excluding awake time. These estimates can differ slightly from total sleep. Comparisons describe your records and cannot establish cause.</p></details><a href="#calendar">↑ Calendar</a></div>
+</section>
 <noscript>Enable JavaScript to view your sleep history.</noscript>
 <script nonce="${nonce}">
-const today = "${today}", dates = new Map();
+const today = "${today}", dates = new Map(), sessions = new Map();
 const $ = id => document.getElementById(id);
 const fmt = (date,options) => date.toLocaleDateString("en-GB",{timeZone:"UTC",...options});
 const duration = m => Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m";
@@ -300,7 +400,7 @@ function draw() {
         cell.onpointerenter=()=>highlight(key);
         cell.onfocus=cell.onclick=()=>{
           container.querySelector('[tabindex="0"]')?.setAttribute("tabindex","-1");
-          cell.tabIndex=0;chosen=key;highlight(key);
+          cell.tabIndex=0;chosen=key;highlight(key);pinNight(key);
         };
         cell.onkeydown=e=>{
           const days={ArrowLeft:-7,ArrowRight:7,ArrowUp:-1,ArrowDown:1}[e.key];
@@ -314,18 +414,259 @@ function draw() {
   filterDays();
   container.onpointerleave=()=>highlight(chosen||last);
   highlight(chosen||last);
+  renderExplorer();
 }
 function add(packet) {
   cursor=packet.cursor;
-  for(const [date,m] of packet.nights) dates.set(date,Math.max(dates.get(date)??0,m));
+  for(const [date,m] of packet.nights) {
+    if(!dates.has(date)||m>dates.get(date)){
+      dates.set(date,m);
+      sessions.set(date,packet.details?.[date]||{});
+    }
+  }
   const years=[...new Set([today,...dates.keys()].map(d=>d.slice(0,4)))].sort().reverse();
   yearBox.replaceChildren(...years.map(y=>new Option(y,y)));
   yearBox.value=String(year);
   draw();
   $("status").textContent=(cursor?"Loading full history… · ":"")+"London wake dates · Main sleep only · White includes nights over 10h";
 }
-yearBox.onchange=()=>{year=Number(yearBox.value);chosen=null;draw()};
+yearBox.onchange=()=>{year=Number(yearBox.value);chosen=null;rangeDays=0;draw()};
 narrow.addEventListener("change",draw);
+let rangeDays=0, rolling=7, share=false, focusDate=null, subset=[], allRows=[], firstDay, lastDay;
+const green="#8de7c0", violet="#beacff", gold="#ffd28a", blue="#82bcff", muted="#839b9f";
+const average=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const quant=(a,p)=>{const v=[...a].sort((x,y)=>x-y), k=(v.length-1)*p,i=Math.floor(k);return v[i]+(v[Math.ceil(k)]-v[i])*(k-i)};
+const median=a=>quant(a,.5), dur=m=>duration(Math.round(m));
+const stamp=t=>fmt(new Date(t),{day:"numeric",month:"short"});
+const clock=v=>v==null?"—":String(Math.floor(v/60)%24).padStart(2,"0")+":"+String(v%60).padStart(2,"0");
+const gap=m=>Math.abs(Math.round(m))<60?Math.abs(Math.round(m))+" min":dur(Math.abs(m));
+const ratioText=n=>Math.round(n*100)+"%";
+const asPct=(a,p)=>ratioText(a.filter(p).length/a.length);
+const nightTimes=r=>r.start==null?"":clock(r.start)+" – "+clock(r.wake);
+const nightTitle=r=>weekdays[axis(r.key)]+" "+stamp(r.t)+" · "+duration(r.m);
+const seg=(id,on)=>$(id).setAttribute("aria-pressed",String(on));
+const note=(id,msg,extra="")=>$(id+"Note").innerHTML="<p>"+msg+(extra?"<small>"+extra+"</small>":"")+"</p>";
+const legend=(id,items)=>$(id+"Key").innerHTML=items.map(([c,s,cls])=>'<span><i class="'+(cls||"")+'" style="--c:'+c+'"></i>'+s+'</span>').join("");
+const line=(x,y,x2,y2,c="#ffffff18",w=1,dash="")=>'<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'" stroke-linecap="round"/>';
+const textAt=(x,y,s,a="middle",cls="")=>'<text x="'+x+'" y="'+y+'" text-anchor="'+a+'" class="'+cls+'">'+s+'</text>';
+const dot=(x,y,r,c,o=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" opacity="'+o+'"/>';
+const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>';
+const chartState=new Map();
+function axes(id,height,left=33,right=15){
+  const el=$(id), w=Math.max(200,el.clientWidth), b=height-28, top=14, end=w-right;
+  const x=t=>left+(end-left)*((t-firstDay)/dayMs+.5)/((lastDay-firstDay)/dayMs+1);
+  const y=(v,max)=>b-(b-top)*v/max;
+  return {el,w,h:height,b,top,left,end,x,y,points:[],s:""};
+}
+function timeAxis(g){
+  const n=Math.min(Math.floor((g.end-g.left)/78)+1,Math.round((lastDay-firstDay)/dayMs)+1);
+  for(let i=0;i<n;i++){
+    const t=firstDay+Math.round((lastDay-firstDay)*i/dayMs/Math.max(1,n-1))*dayMs;
+    g.s+=textAt(g.x(t),g.b+20,stamp(t),!i?"start":i===n-1?"end":"middle");
+  }
+}
+function hoursAxis(g,max,step,goal=false){
+  for(let i=0;i<=max;i+=step){
+    const y=g.y(i,max),target=goal&&i===480;
+    g.s+=line(g.left,y,g.end,y,target?gold:"#ffffff18",1,target?"4 5":"")+textAt(g.left-7,y+4,i/60+"h","end");
+  }
+}
+function showReadout(key){
+  const r=allRows.find(row=>row.key===key);
+  if(!r){$("night").textContent="Hover or tap a point to explore a night across all four charts.";return}
+  const parts=[nightTitle(r),nightTimes(r),r.awake!=null?r.awake+" min awake":"",r.stages?"Deep "+dur(r.stages[0])+" · Light "+dur(r.stages[1])+" · REM "+dur(r.stages[2]):""].filter(Boolean);
+  $("night").innerHTML="<b>"+parts.shift()+"</b>"+parts.map(s=>"<span>"+s+"</span>").join("")+'<a href="#calendar">View on calendar ↑</a><button id="unpin">Clear</button>';
+  $("unpin").onclick=()=>{focusDate=null;showReadout(null);markAll(null)};
+}
+function markAll(key){
+  for(const g of chartState.values()){
+    const p=g.points.find(p=>p.r.key===key);
+    const mark=g.el.querySelector(".focuspoint");
+    if(mark)mark.innerHTML=p?'<circle cx="'+p.x+'" cy="'+p.y+'" r="5.5" fill="#0d1416" stroke="#fff" stroke-width="2"/>'+dot(p.x,p.y,2.4,gold):"";
+  }
+}
+function pinNight(key){
+  focusDate=subset.some(r=>r.key===key)?key:null;
+  markAll(focusDate);showReadout(focusDate);
+}
+function mount(g,label,vertical=false){
+  const {el,points,w,h}=g;
+  chartState.set(el.id,g);
+  el.innerHTML='<svg aria-hidden="true" viewBox="0 0 '+w+' '+h+'" height="'+h+'">'+g.s+'<g class="focuspoint"></g></svg><div hidden class="bubble"></div>';
+  const tip=el.querySelector(".bubble");
+  el.tabIndex=points.length?0:-1;
+  el.setAttribute("aria-label",label+". Arrow keys explore dates. Enter selects a night.");
+  el.setAttribute("role","group");
+  let active=-1;
+  function visit(i){
+    const p=points[i];if(!p)return;
+    active=i;
+    tip.textContent=nightTitle(p.r)+"\\n"+p.tip;
+    tip.hidden=false;
+    tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,p.x-tip.offsetWidth/2))+"px";
+    tip.style.top=(p.y>tip.offsetHeight+14?p.y-tip.offsetHeight-12:p.y+12)+"px";
+    el.setAttribute("aria-label",label+". "+tip.textContent);
+    markAll(p.r.key);
+  }
+  function hit(e){
+    const box=el.getBoundingClientRect(),mx=e.clientX-box.left,my=e.clientY-box.top;
+    let best=Infinity,idx=-1;
+    points.forEach((p,i)=>{const d=(p.x-mx)**2+(vertical?0:(p.y-my)**2);if(d<best){best=d;idx=i}});
+    return idx;
+  }
+  function pick(i){
+    if(i<0)return;
+    visit(i);const key=points[i].r.key;
+    chosen=key;highlight(key);pinNight(key);
+  }
+  function leave(){tip.hidden=true;markAll(focusDate)}
+  el.onpointermove=e=>{if(e.pointerType!=="touch")visit(hit(e))};
+  el.onpointerleave=el.onblur=leave;
+  el.onclick=e=>pick(hit(e));
+  el.onkeydown=e=>{
+    if(!points.length)return;
+    if(e.key==="Escape")return leave();
+    if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(active<0?points.length-1:active);return}
+    if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
+    e.preventDefault();
+    visit(e.key==="Home"?0:e.key==="End"?points.length-1:active<0?points.length-1:Math.min(points.length-1,Math.max(0,active+(e.key==="ArrowLeft"?-1:1))));
+  };
+}
+function trendChart(){
+  const g=axes("trendPlot",232), max=Math.max(600,Math.ceil(Math.max(...subset.map(r=>r.m))/120)*120);
+  hoursAxis(g,max,120,true);timeAxis(g);
+  const windowAt=t=>allRows.filter(x=>x.t<=t&&x.t>t-rolling*dayMs);
+  let path="",pen=false;
+  for(let t=firstDay;t<=lastDay;t+=dayMs){
+    const group=windowAt(t);
+    if(group.length<(rolling===7?4:16)){pen=false;continue}
+    path+=(pen?"L":"M")+g.x(t)+" "+g.y(average(group.map(r=>r.m)),max);pen=true;
+  }
+  for(const r of subset){
+    const x=g.x(r.t),y=g.y(r.m,max),week=windowAt(r.t);
+    g.s+=dot(x,y,subset.length>100?2.6:3.8,r.m<360?gold:blue,.77);
+    g.points.push({x,y,r,tip:nightTimes(r)+(week.length>=(rolling===7?4:16)?"\\n"+rolling+"d average · "+mean(week.map(a=>a.m))+" ("+week.length+" nights)":"")});
+  }
+  g.s+='<path d="'+path+'" stroke="'+green+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" fill="none"/>';
+  mount(g,"Nightly sleep and rolling average",true);
+  legend("trend",[[green,rolling+"-day mean","line"],[blue,"Nightly sleep"],[gold,"Under 6h"],[gold,"8h target","line"]]);
+  const recent=subset.filter(r=>r.t>lastDay-14*dayMs),previous=subset.filter(r=>r.t>lastDay-28*dayMs&&r.t<=lastDay-14*dayMs);
+  const vals=subset.map(r=>r.m),miss=vals.filter(v=>v<360).length;
+  let msg="Median sleep was <strong>"+dur(median(vals))+"</strong> across "+vals.length+" nights.";
+  if(recent.length>=7&&previous.length>=7){
+    const a=average(recent.map(r=>r.m)),b=average(previous.map(r=>r.m)),d=Math.round(a-b);
+    msg="Your latest 14 days averaged <strong>"+dur(a)+"</strong>, "+(d?gap(d)+(d>0?" longer":" shorter")+" per night than":"the same as")+" the previous 14 ("+dur(b)+").";
+  }
+  note("trend",msg,"Latest two weeks · "+recent.length+"/14 nights logged. Previous two · "+previous.length+"/14. Under 6h across this selection · "+miss+" of "+vals.length+".");
+}
+function weekdayChart(){
+  const g=axes("weekPlot",247,32,60),max=Math.max(600,120*Math.ceil(Math.max(...subset.map(r=>r.m))/120));
+  const X=m=>g.left+m/max*(g.end-g.left);
+  for(let m=0;m<=max;m+=120){const x=X(m);g.s+=line(x,2,x,g.b,m===480?"#ffd28a90":"#ffffff16",1,"3 4")+textAt(x,g.b+20,m/60+"h")}
+  const groups=[];
+  weekdays.forEach((w,i)=>{
+    const group=subset.filter(r=>r.w===i), a=group.map(r=>r.m),y=(i+.5)*g.b/7;
+    g.s+=textAt(0,y+4,w,"start");
+    if(!a.length)return;
+    const med=median(a);
+    if(a.length>=4)g.s+=line(X(quant(a,.25)),y,X(quant(a,.75)),y,"#8de7c043",13);
+    group.forEach((r,k)=>{
+      const x=X(r.m),dy=y+((k*7)%13-6)*1.45;
+      g.s+=dot(x,dy,2.6,r.m<360?gold:green,.72);
+      g.points.push({x,y:dy,r,tip:w+" median · "+dur(med)+"\\n"+a.length+" nights logged"});
+    });
+    g.s+='<rect x="'+(X(med)-4)+'" y="'+(y-4)+'" width="8" height="8" fill="#fff" stroke="#112124" transform="rotate(45 '+X(med)+' '+y+')"/>'+textAt(g.w-1,y+4,dur(med),"end","em");
+    if(a.length>=3)groups.push({w,med,n:a.length});
+  });
+  g.points.sort((a,b)=>a.r.t-b.r.t);
+  mount(g,"Sleep by wake day");
+  legend("week",[[green,"Night"],[gold,"Under 6h"],["#fff","Median","diamond"],["#487564","Middle 50%","line"]]);
+  groups.sort((a,b)=>a.med-b.med);
+  const lo=groups[0],hi=groups.at(-1);
+  if(groups.length<2||lo.med===hi.med)return note("week","No clear weekday difference in this period.");
+  note("week","<strong>"+hi.w+" wake-ups</strong> had the longest median sleep ("+dur(hi.med)+"), "+gap(hi.med-lo.med)+" longer than "+lo.w+" ("+dur(lo.med)+").","Based on "+hi.n+" and "+lo.n+" nights respectively. Only days with at least three records are compared.");
+}
+function timingChart(){
+  const g=axes("startPlot",247,32,17), cut=Number($("cutoff").value);
+  const data=subset.filter(r=>r.start!=null),starts=data.map(r=>r.at);
+  const min=Math.floor(Math.min(1260,...starts)/60)*60,max=Math.ceil(Math.max(1620,...starts)/60)*60;
+  const X=n=>g.left+(n-min)/(max-min)*(g.end-g.left),top=Math.max(600,120*Math.ceil(Math.max(0,...data.map(r=>r.m))/120));
+  const split=X(cut);
+  g.s+=rect(split,g.top,g.end-split,g.b-g.top,"#beacff09");
+  hoursAxis(g,top,120);
+  const step=[60,120,180,240,360].find(s=>(max-min)/s<=(g.end-g.left)/48)||360;
+  for(let a=Math.ceil(min/step)*step;a<=max;a+=step)g.s+=textAt(X(a),g.b+20,clock(a));
+  g.s+=line(split,g.top,split,g.b,"#e5d9ff",1,"4 4");
+  data.forEach(r=>{
+    const x=X(r.at),y=g.y(r.m,top);
+    g.s+=dot(x,y,3.6,r.at<cut?green:violet,.69);
+    g.points.push({x,y,r,tip:"Session · "+nightTimes(r)+(r.awake!=null?"\\nAwake · "+r.awake+" min":"")});
+  });
+  mount(g,"Session start and hours asleep");
+  const before=data.filter(r=>r.at<cut),after=data.filter(r=>r.at>=cut);
+  legend("start",[[green,"Before ("+before.length+")"],[violet,"Later ("+after.length+")"]]);
+  if(Math.min(before.length,after.length)<4)return note("start","Try another split. Each side needs at least four recorded starts.");
+  const a=average(before.map(r=>r.m)),b=average(after.map(r=>r.m)),d=Math.round(b-a);
+  note("start","Sessions starting at or after "+clock(cut)+" averaged <strong>"+dur(b)+"</strong>"+(d?", "+gap(d)+(d>0?" more":" less")+" than":", similar to")+" earlier starts ("+dur(a)+").","Under six hours · "+asPct(before,r=>r.m<360)+" before, "+asPct(after,r=>r.m<360)+" later. This is an association, not a cause.");
+}
+function stagesChart(){
+  const g=axes("stagePlot",204,39),data=subset.filter(r=>r.stages);
+  const names=["Deep","Light","REM"],colours=["#8490fc","#79cfdb","#ffd28a"];
+  const sum=r=>r.stages.reduce((a,b)=>a+b,0);
+  const max=share?100:Math.max(600,120*Math.ceil(Math.max(0,...data.map(sum))/120));
+  if(share){
+    for(let i=0;i<=100;i+=25)g.s+=line(g.left,g.y(i,100),g.end,g.y(i,100))+textAt(g.left-5,g.y(i,100)+4,i+"%","end");
+  }else hoursAxis(g,max,120);
+  timeAxis(g);
+  const width=Math.max(.9,Math.min(27,(g.end-g.left)/((lastDay-firstDay)/dayMs+1)*.84));
+  for(const r of data){
+    const x=g.x(r.t);let base=0;
+    r.stages.forEach((m,i)=>{
+      const next=base+(share?100*m/sum(r):m);
+      g.s+=rect(x-width/2,g.y(next,max),width,g.y(base,max)-g.y(next,max),colours[i]);
+      base=next;
+    });
+    g.points.push({x,y:g.y(base,max),r,tip:names.map((s,i)=>s+" · "+duration(r.stages[i])+" ("+ratioText(r.stages[i]/sum(r))+")").join("\\n")});
+  }
+  mount(g,"Sleep stage estimates",true);
+  legend("stage",names.map((name,i)=>[colours[i],name]));
+  if(!data.length)return note("stage","No complete stage estimates for this period.");
+  const report=names.map((name,i)=>name+" <strong>"+(share?ratioText(average(data.map(r=>r.stages[i]/sum(r)))):mean(data.map(r=>r.stages[i])))+"</strong>");
+  const awake=subset.filter(r=>r.awake!=null).map(r=>r.awake);
+  note("stage","Average per night · "+report.join(" &nbsp; / &nbsp; "),"Complete estimates on "+data.length+" of "+subset.length+" nights."+(awake.length?" Median time awake within a session was "+Math.round(median(awake))+" min across "+awake.length+" nights.":""));
+}
+function renderExplorer(){
+  $("explore").hidden=true;
+  if(cursor)return;
+  allRows=[...dates].filter(([k])=>Number(k.slice(0,4))===year).map(([key,m])=>{
+    const info=sessions.get(key)||{};
+    return {...info,key,m,w:axis(key),t:Date.parse(key),at:info.start<720?info.start+1440:info.start};
+  }).sort((a,b)=>a.t-b.t);
+  if(!allRows.length)return;
+  $("explore").hidden=false;
+  lastDay=year===Number(today.slice(0,4))?Date.parse(today):Date.UTC(year,11,31);
+  firstDay=rangeDays?Math.max(Date.UTC(year,0,1),lastDay-(rangeDays-1)*dayMs):allRows[0].t;
+  subset=allRows.filter(r=>r.t>=firstDay);
+  if(!subset.some(r=>r.key===focusDate))focusDate=null;
+  for(const button of $("range").children)button.setAttribute("aria-pressed",String(Number(button.dataset.days)===rangeDays));
+  $("period").textContent=stamp(firstDay)+" – "+stamp(lastDay)+" "+year+" · "+subset.length+" logged nights"+(subset.length?" · "+mean(subset.map(r=>r.m))+" average":"");
+  document.querySelector(".panels").hidden=!subset.length;
+  $("night").hidden=!subset.length;
+  if(!subset.length)return;
+  seg("roll7",rolling===7);seg("roll28",rolling===28);
+  seg("timeMode",!share);seg("shareMode",share);
+  trendChart();weekdayChart();timingChart();stagesChart();
+  showReadout(focusDate);markAll(focusDate);
+}
+for(const button of $("range").children)button.onclick=()=>{rangeDays=Number(button.dataset.days);renderExplorer()};
+$("roll7").onclick=()=>{rolling=7;renderExplorer()};
+$("roll28").onclick=()=>{rolling=28;renderExplorer()};
+$("timeMode").onclick=()=>{share=false;renderExplorer()};
+$("shareMode").onclick=()=>{share=true;renderExplorer()};
+$("cutoff").onchange=()=>{timingChart();markAll(focusDate)};
+let resized;
+window.addEventListener("resize",()=>{clearTimeout(resized);resized=setTimeout(renderExplorer,120)});
+
 const pause = ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function historyLoad() {
   $("retry").hidden=true;
@@ -393,10 +734,10 @@ export default {
     }
     try {
       const {start,end,pageToken} = position;
-      const {nights,nextPageToken} = await loadSleep(env,start,end,pageToken);
+      const {nights,details,nextPageToken} = await loadSleep(env,start,end,pageToken);
       const next = nextPageToken ? {start,end,pageToken:nextPageToken} :
         start !== "1900-01-01" ? {start:"1900-01-01",end:start} : null;
-      const packet = {nights, cursor:next ? await seal(env,next) : null};
+      const packet = {nights, details, cursor:next ? await seal(env,next) : null};
       if (more) return reply(JSON.stringify(packet),200,{"Content-Type":"application/json"});
       return reply(showSleep(packet,today,nonce),200,{"Content-Type":"text/html; charset=utf-8"});
     } catch {
