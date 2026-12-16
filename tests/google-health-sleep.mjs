@@ -109,7 +109,7 @@ const client=script[2];
 const fn=new Function("dates","sessions","health","today","weekdays","axis","clock",client.slice(client.indexOf("const workoutsOn="),client.indexOf("const selectedWorkouts="))+client.slice(client.indexOf("const allKeys="),client.indexOf("function download("))+"return [csvText(false),csvText(true)]");
 const [daily,gym]=fn(new Map([["2020-01-01",401]]),new Map(),new Map(Object.entries(payload.rows)),"2020-01-02",["Wed"],()=>0,String);
 assert.equal(daily.trim().split("\r\n").length,3);
-assert.ok(daily.trim().split("\r\n").every(s=>s.split(",").length===16));
+assert.ok(daily.trim().split("\r\n").every(s=>s.split(",").length===46));
 assert.match(daily,/,0,55,62.5,1,1800,RUNNING,1/);
 assert.match(gym,/RUNNING,.*Z,1800/);
 console.log("PASS signals access, duration, zero vs missing, CSV union, dates and units.");
