@@ -506,6 +506,18 @@ body,nav{background:white;color:#111827}
 .plot svg .mainTrace{stroke-width:2.5px}
 .plot svg .tintTrace{stroke-width:11px;opacity:.17;pointer-events:none}
 @media(max-width:740px){#calendar button.month-mean{font-size:10px}#scale button{font-size:11px;padding:5px}#scale{gap:4px}#detail{font-size:12px}}
+ 
+.labelChoice{display:flex;justify-content:flex-end;align-items:center;gap:7px;font-size:12px;color:#4b5563;margin-top:9px}
+.labelChoice select{font-size:12px;padding:5px 10px;cursor:pointer}
+.labelChoice+.plot{margin-top:9px}
+.readings{max-height:245px;overflow:auto;border:1px solid #e5e7eb;border-radius:9px;margin:10px 0 12px}
+.readings table{border-collapse:collapse;width:100%;font:13px/1.5 system-ui;font-variant-numeric:tabular-nums}
+.readings th,.readings td{padding:7px 12px;text-align:left;white-space:pre-line;border-bottom:1px solid #e5e7eb}
+.readings th{background:#f3f4f6;position:sticky;top:0}
+.readings td:first-child,#stagePlotData td{white-space:nowrap}
+.exkey i.square{border-radius:1px}.chartTag{pointer-events:none}.chartTag rect{rx:4;fill-opacity:.96!important;stroke:#d1d5db;stroke-width:.65}
+#stagePlot rect{stroke:#fff;stroke-width:.7}
+#stagePlot text{pointer-events:none}
 </style></head><body><main>
 <nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="28" height="18" fill="none" stroke="#242927" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><div><a href="#overture">Overview</a><a href="#sleep">Sleep</a><a href="#signals">Activity</a><a href="#studio">Analysis</a><a href="#relations">Correlations</a><a href="#exports">CSV ↓</a></div><div id="range" class="switch" role="group" aria-label="Time period for charts"><button data-days="28">28 days</button><button data-days="90">90 days</button><button data-days="0">Full year</button></div><select id="year" aria-label="Calendar year"></select></nav>
 <section id="overture"><h1>Your fortnight</h1>
@@ -547,7 +559,7 @@ body,nav{background:white;color:#111827}
 <div class="charthead"><div><div class="kicker">04 &nbsp; / &nbsp; Sleep stages</div><h3>How did the night break down?</h3></div>
 <div class="switch mode" role="group" aria-label="Stage measure"><button id="timeMode">Hours</button><button id="shareMode">Share</button></div></div>
 <p id="stageDescription" class="sub">Tracker estimates for nights with all three stages. Gaps mean no complete breakdown.</p>
-<div id="stagePlot" class="plot"></div><div class="exkey" id="stageKey"></div><div class="finding" id="stageNote"></div></article>
+<div id="stagePlot" class="plot"></div><div class="exkey" id="stageKey"></div><p id="stageRead" class="sub"></p><div class="finding" id="stageNote"></div></article>
 </div>
 <section id="signals">
 <div class="exhead"><div><h2>Movement &amp; heart</h2><p id="activityPeriod" class="sub"></p><p class="sub" id="signalStatus" role="status">Waiting for sleep history…</p></div>
@@ -599,7 +611,7 @@ const theme={
  movement:["#FFEDD5","#FED7AA","#FDBA74","#FB923C","#F57525","#EA580C","#AD400A"],
  heart:["#FFE4E6","#FECDD3","#FDA4AF","#FB7185","#F43F5E","#E11D48","#9F1239"],
  fitness:["#CCFBF1","#5BCABF","#0D9488","#115E59"],
- text:"#111827",grid:"#E5E7EB",gap:"#F3F4F6",neutral:"#586271",stages:["#312E81","#C7D2FE","#818CF8"]
+ text:"#111827",grid:"#E5E7EB",gap:"#F3F4F6",neutral:"#586271",contrast:"#B54708",stages:["#242052","#C9E3FC","#00746D"]
 };
 const tone=minutes=>theme.calendar[band(minutes)-1];
 
@@ -805,8 +817,113 @@ const textAt=(x,y,s,a="middle",cls="")=>'<text x="'+x+'" y="'+y+'" text-anchor="
 const dot=(x,y,r,c,o=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" opacity="'+o+'"/>';
 const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>';
 const chartState=new Map();
+const labelModes=new Map();
+const labelMode=id=>labelModes.get(id)||"auto";
+const showLabels=id=>labelMode(id)!=="off";
+const square=(x,y,r)=>rect(x-r,y-r,2*r,2*r,theme.contrast);
+function labelTools(el,title){
+ const id=el.id;
+ let control=$(id+"Labels");
+ if(!control){
+  const bar=document.createElement("label");
+  bar.className="labelChoice";bar.append("Labels");
+  control=document.createElement("select");control.id=id+"Labels";
+  control.add(new Option("Off","off"));control.add(new Option("Key values","auto"));control.add(new Option("All values","all"));
+  control.value=labelMode(id);
+  control.onchange=()=>{labelModes.set(id,control.value);renderExplorer()};
+  bar.append(control);el.before(bar);
+  const box=document.createElement("div");box.id=id+"Data";box.className="readings";box.hidden=true;el.after(box);
+ }
+ control.disabled=false;control.setAttribute("aria-label",title+" labels");
+ const box=$(id+"Data");box.hidden=true;box.replaceChildren();
+ return box;
+}
+function listValues(box,headers,rows){
+ const table=document.createElement("table");
+ const row=(values,parent,tag)=>{
+  const tr=parent.insertRow();
+  for(const v of values){const cell=document.createElement(tag);cell.textContent=v;tr.append(cell)}
+ };
+ row(headers,table.createTHead(),"th");const body=table.createTBody();
+ for(const values of rows)row(values,body,"td");
+ box.append(table);box.hidden=false;box.tabIndex=0;
+}
+function stageValues(p,percent=share){
+ const sum=p.reduce((a,b)=>a+b,0);
+ const exact=percent?p.map(v=>100*v/sum):p,whole=exact.map(Math.floor);
+ const order=[0,1,2].sort((i,j)=>(exact[j]-whole[j])-(exact[i]-whole[i]));
+ const left=(percent?100:Math.round(sum))-whole.reduce((a,b)=>a+b,0);
+ for(let j=0;j<left;j++)whole[order[j]]++;
+ return [dur(sum),...p.map((v,i)=>percent?whole[i]+"%":dur(whole[i]))];
+}
+function stageRead(p){
+ const el=$("stageRead");
+ if(!showLabels("stagePlot")||!p){el.hidden=true;return}
+ const [total,deep,light,rem]=stageValues(p.parts);
+ el.hidden=false;el.textContent=(p.group||stamp(p.r.t))+" · Total "+total+" · Deep "+deep+" · Light "+light+" · REM "+rem;
+}
+function stageLabels(g,x,w,p,hi){
+ if(!showLabels("stagePlot"))return;
+ const values=stageValues(p),sum=p.reduce((a,b)=>a+b,0);
+ const write=(v,y,c)=>labelAt(x,y+4,v,c,w<36?10:12,"middle",700);
+ if(w>=28)g.s+=write(w>=48?values[0]:values[0].replace(" ","").slice(0,-1),g.y(share?100:sum,hi)-13,ink);
+ let base=0;
+ p.forEach((v,j)=>{
+  const next=base+(share?100*v/sum:v),a=g.y(base,hi),b=g.y(next,hi);
+  const short=share?values[j+1]:values[j+1].replace("h ",":").slice(0,-1);
+  if(a-b>=17&&w>=27)g.s+=write(w>=58?values[j+1]:short,(a+b)/2,j===1?ink:"#fff");
+  base=next;
+ });
+}
+function decorate(g,title){
+ const id=g.el.id,box=labelTools(g.el,title),pts=g.points;
+ if(id==="stagePlot")stageRead(pts.at(-1));
+ if(!showLabels(id)||!pts.length)return;
+ if(labelMode(id)==="all"){
+  if(id==="stagePlot"){
+   listValues(box,[detailed?"Night":"Monthly mean","Total","Deep","Light","REM"],pts.map(p=>[p.group||stamp(p.r.t),...stageValues(p.parts)]));
+  }else{
+   const rows=pts.map(p=>[p.group||stamp(p.r.t),(!p.group&&p.r.m!=null&&["trendPlot","weekPlot","startPlot","pairPlot"].includes(id)?dur(p.r.m)+" · ":"")+p.tip]);
+   listValues(box,["Period",title],id==="fitPlot"?rows.filter((r,i)=>!i||r[0]!==rows[i-1][0]):rows);
+  }
+ }
+ if(["stagePlot","weekPlot","fuelPlot","recoverPlot"].includes(id))return;
+ const used=[];
+ const put=(x,y,v)=>{
+  const half=3.55*v.length+5;
+  x=Math.max(g.left+half,Math.min(g.end-half,x));y=Math.max(10,Math.min(g.b-9,y));
+  if(used.some(q=>Math.abs(q.x-x)<half+q.half+4&&Math.abs(q.y-y)<21))return;
+  used.push({x,y,half});
+  g.s+='<g class="chartTag">'+rect(x-half,y-9,half*2,18,"#fff")+labelAt(x,y+4,v,ink,11,"middle",650)+'</g>';
+ };
+ if(id==="startPlot"){
+  for(const early of [true,false]){
+   const group=pts.filter(p=>(p.r.at<+$("cutoff").value)===early);
+   if(group.length)put(early?g.left+40:g.end-40,11,(early?"Before ":"Later ")+mean(group.map(p=>p.r.m)));
+  }
+  return;
+ }
+ if(id==="pairPlot"){
+  for(const short of [true,false]){
+   const group=pts.filter(p=>(p.r.m<480)===short);
+   if(group.length)put(short?g.left+50:g.end-50,11,(short?"<8h ":"8h+ ")+pretty(median(group.map(p=>p.r.v)),$("compare").value));
+  }
+  return;
+ }
+ for(const set of id==="fitPlot"?[pts.filter(p=>p.series==="vo2"),pts.filter(p=>p.series==="pulse")]:[pts]){
+  if(!set.length)continue;
+  const sorted=[...set].sort((a,b)=>a.y-b.y);
+  const selected=new Set([sorted[0],sorted.at(-1),set.at(-1)]);
+  if(labelMode(id)==="all")for(const p of set)selected.add(p);
+  for(const p of selected){
+   const v=p.valueLabel||(p.group?p.tip.split(" · ")[0]:id==="trendPlot"?dur(p.r.m):id==="corrPlot"?stamp(p.r.t):compact(p.r.v));
+   put(p.x,p.y<30?p.y+15:p.y-15,v);
+  }
+ }
+}
+
 function axes(id,height,left=33,right=15){
-  const el=$(id), w=Math.max(200,el.clientWidth), b=height-28, top=14, end=w-right;
+  const el=$(id), w=Math.max(200,el.clientWidth), b=height-28, top=id==="stagePlot"?28:14, end=w-right;
   const x=t=>left+(end-left)*((t-firstDay)/dayMs+.5)/((lastDay-firstDay)/dayMs+1);
   const y=(v,max)=>b-(b-top)*v/max;
   return {el,w,h:height,b,top,left,end,x,y,points:[],s:""};
@@ -834,6 +951,7 @@ function showReadout(key){
 function markAll(key){
   for(const g of chartState.values()){
     const p=g.points.find(p=>!p.group&&p.r.key===key);
+    if(g.el.id==="stagePlot"&&detailed)stageRead(p||g.points.at(-1));
     const mark=g.el.querySelector(".focuspoint");
     if(mark)mark.innerHTML=p?'<circle cx="'+p.x+'" cy="'+p.y+'" r="5.5" fill="#0d1416" stroke="#fff" stroke-width="2"/>'+dot(p.x,p.y,2.4,markColour):"";
   }
@@ -843,14 +961,14 @@ function pinNight(key){
   markAll(focusDate);showReadout(focusDate);
 }
 function mount(g,label,vertical=false){
-  eventLines(g);
+  eventLines(g);decorate(g,label);
   const {el,points,w,h}=g;
   chartState.set(el.id,g);
   el.innerHTML='<svg aria-hidden="true" viewBox="0 0 '+w+' '+h+'" height="'+h+'">'+g.s+'<g class="focuspoint"></g></svg><div hidden class="bubble"></div>';
   for(const path of el.querySelectorAll('svg path[fill="none"]')){
     const tint=path.cloneNode(false);tint.classList.add("tintTrace");path.before(tint);path.classList.add("mainTrace");
   }
-  const bars=el.querySelectorAll("svg rect");
+  const bars=el.querySelectorAll("svg > rect");
   const tip=el.querySelector(".bubble");
   el.tabIndex=points.length?0:-1;
   el.setAttribute("aria-label",label+(points[0]?.group?". Arrow keys explore groups.":". Arrow keys explore dates. Enter selects a night."));
@@ -860,6 +978,7 @@ function mount(g,label,vertical=false){
     const p=points[i];if(!p)return;
     if(bars.length===points.length){bars[active]?.classList.remove("hot");bars[i]?.classList.add("hot")}
     active=i;
+    if(el.id==="stagePlot")stageRead(p);
     tip.textContent=(p.group||nightTitle(p.r))+"\\n"+p.tip;
     tip.hidden=false;
     tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,p.x-tip.offsetWidth/2))+"px";
@@ -931,15 +1050,15 @@ function weekdayChart(){
     if(a.length>=4)g.s+=line(X(quant(a,.25)),y,X(quant(a,.75)),y,"#74717d41",13);
     group.forEach((r,k)=>{
       const x=X(r.m),dy=y+((k*7)%13-6)*1.45;
-      g.s+=dot(x,dy,2.6,r.m<360?gold:green,.72);
+      g.s+=r.m<360?square(x,dy,3.2):dot(x,dy,3,green,.74);
       g.points.push({x,y:dy,r,tip:w+" median · "+dur(med)+"\\n"+a.length+" nights logged"});
     });
-    g.s+='<rect x="'+(X(med)-4)+'" y="'+(y-4)+'" width="8" height="8" fill="#fff" stroke="#595761" transform="rotate(45 '+X(med)+' '+y+')"/>'+textAt(g.w-1,y+4,dur(med),"end","em");
+    g.s+='<rect x="'+(X(med)-4)+'" y="'+(y-4)+'" width="8" height="8" fill="#111827" stroke="#fff" stroke-width="1.5" transform="rotate(45 '+X(med)+' '+y+')"/>'+(showLabels("weekPlot")?textAt(g.w-1,y+4,dur(med),"end","em"):"");
     if(a.length>=3)groups.push({w,med,n:a.length});
   });
   g.points.sort((a,b)=>a.r.t-b.r.t);
   mount(g,"Sleep by wake day");
-  legend("week",[[green,"Night"],[gold,"Under 6h"],["#595761","Median","diamond"],["#74717d","Middle 50%","line"]]);
+  legend("week",[[green,"6h or more"],[theme.contrast,"Under 6h","square"],["#111827","Median","diamond"],["#74717d","Middle 50%","line"]]);
   groups.sort((a,b)=>a.med-b.med);
   const lo=groups[0],hi=groups.at(-1);
   if(groups.length<2||lo.med===hi.med)return note("week","No clear weekday difference in this period.");
@@ -951,25 +1070,25 @@ function timingChart(){
   const min=Math.floor(Math.min(1260,...starts)/60)*60,max=Math.ceil(Math.max(1620,...starts)/60)*60;
   const X=n=>g.left+(n-min)/(max-min)*(g.end-g.left),top=Math.max(600,120*Math.ceil(Math.max(0,...data.map(r=>r.m))/120));
   const split=X(cut);
-  g.s+=rect(split,g.top,g.end-split,g.b-g.top,"#beacff09");
+  g.s+=rect(split,g.top,g.end-split,g.b-g.top,"#FFF8F2");
   hoursAxis(g,top,120);
   const step=[60,120,180,240,360].find(s=>(max-min)/s<=(g.end-g.left)/48)||360;
   for(let a=Math.ceil(min/step)*step;a<=max;a+=step)g.s+=textAt(X(a),g.b+20,clock(a));
-  g.s+=line(split,g.top,split,g.b,"#e5d9ff",1,"4 4");
+  g.s+=line(split,g.top,split,g.b,"#6B7280",1.5,"4 4");
   data.forEach(r=>{
     const x=X(r.at),y=g.y(r.m,top);
-    g.s+=dot(x,y,3.6,r.at<cut?green:violet,.69);
+    g.s+=r.at<cut?dot(x,y,3.6,green,.78):square(x,y,3.2);
     g.points.push({x,y,r,tip:"Session · "+nightTimes(r)+(r.awake!=null?"\\nAwake · "+r.awake+" min":"")});
   });
   mount(g,"Session start and hours asleep");
   const before=data.filter(r=>r.at<cut),after=data.filter(r=>r.at>=cut);
-  legend("start",[[green,"Before ("+before.length+")"],[violet,"Later ("+after.length+")"]]);
+  legend("start",[[green,"Before ("+before.length+")"],[theme.contrast,"Later ("+after.length+")","square"]]);
   if(Math.min(before.length,after.length)<4)return note("start","Try another split. Each side needs at least four recorded starts.");
   const a=average(before.map(r=>r.m)),b=average(after.map(r=>r.m)),d=Math.round(b-a);
   note("start","Sessions starting at or after "+clock(cut)+" averaged <strong>"+dur(b)+"</strong>"+(d?", "+gap(d)+(d>0?" more":" less")+" than":", similar to")+" earlier starts ("+dur(a)+").","Under six hours · "+asPct(before,r=>r.m<360)+" before, "+asPct(after,r=>r.m<360)+" later. This is an association, not a cause.");
 }
 function stagesChart(){
-  const g=axes("stagePlot",204,39),data=subset.filter(r=>r.stages);
+  const g=axes("stagePlot",288,39),data=subset.filter(r=>r.stages&&r.stages.some(Boolean));
   const names=["Deep","Light","REM"],colours=theme.stages;
   const sum=r=>r.stages.reduce((a,b)=>a+b,0);
   const max=share?100:Math.max(600,120*Math.ceil(Math.max(0,...data.map(sum))/120));
@@ -977,7 +1096,7 @@ function stagesChart(){
     for(let i=0;i<=100;i+=25)g.s+=line(g.left,g.y(i,100),g.end,g.y(i,100))+textAt(g.left-5,g.y(i,100)+4,i+"%","end");
   }else hoursAxis(g,max,120);
   timeAxis(g);
-  const width=Math.max(.9,Math.min(27,(g.end-g.left)/((lastDay-firstDay)/dayMs+1)*.84));
+  const width=Math.max(.9,Math.min(82,(g.end-g.left)/((lastDay-firstDay)/dayMs+1)*.84));
   for(const r of data){
     const x=g.x(r.t);let base=0;
     r.stages.forEach((m,i)=>{
@@ -985,7 +1104,8 @@ function stagesChart(){
       g.s+=rect(x-width/2,g.y(next,max),width,g.y(base,max)-g.y(next,max),colours[i]);
       base=next;
     });
-    g.points.push({x,y:g.y(base,max),r,tip:names.map((s,i)=>s+" · "+duration(r.stages[i])+" ("+ratioText(r.stages[i]/sum(r))+")").join("\\n")});
+    stageLabels(g,x,width,r.stages,max);
+    g.points.push({x,y:g.y(base,max),r,parts:r.stages,tip:"Total · "+dur(sum(r))+"\\n"+names.map((s,i)=>s+" · "+duration(r.stages[i])+" ("+stageValues(r.stages,true)[i+1]+")").join("\\n")});
   }
   mount(g,"Sleep stage estimates",true);
   legend("stage",names.map((name,i)=>[colours[i],name]));
@@ -1001,6 +1121,7 @@ function renderExplorer(){
   $("trendDescription").textContent=detailed?"Nightly sleep and rolling mean · Dashed line at 8h":"Weekly mean sleep · Dashed line at 8h";
   $("stageDescription").textContent=detailed?"Nightly estimates for complete records.":"Monthly averages from nights with all three stages.";
   $("clockDescription").textContent=detailed?"One row per date · London time":"Mean by hour of the day · London time";
+  if(!share&&showLabels("stagePlot")&&innerWidth<740)$("stageDescription").textContent+=" Times shown as h:mm.";
   allRows=[...dates].filter(([k])=>Number(k.slice(0,4))===year).map(([key,m])=>{
     const info=sessions.get(key)||{};
     return {...info,key,m,w:axis(key),t:Date.parse(key),at:info.start<720?info.start+1440:info.start};
@@ -1067,8 +1188,9 @@ function scale(g,max,min=0){
   return y;
 }
 function blankChart(id,msg){
+  if(id==="stage")stageRead(null);
   chartState.delete(id+"Plot");
-  const el=$(id+"Plot");el.replaceChildren();el.tabIndex=-1;el.removeAttribute("aria-label");
+  const el=$(id+"Plot");if($(el.id+"Data")){$(el.id+"Data").hidden=true;$(el.id+"Labels").disabled=true}el.replaceChildren();el.tabIndex=-1;el.removeAttribute("aria-label");
   el.onpointermove=el.onclick=el.onkeydown=el.onblur=el.onpointerleave=null;
   $(id+"Key")?.replaceChildren();note(id,msg);
 }
@@ -1133,11 +1255,11 @@ function pairs(){
   g.s+=line(x(480),g.top,x(480),g.b,neutral,1,"4 4");
   for(const r of a){
     const px=x(r.m),py=y(r.v);
-    g.s+=dot(px,py,4,r.m<480?"#979da5":"#454B54",.66);
+    g.s+=r.m<480?square(px,py,3.2):dot(px,py,3.8,green,.78);
     g.points.push({r,x:px,y:py,tip:(prior?stamp(r.t-dayMs)+" · ":"")+pretty(r.v,k)});
   }
   mount(g,"Sleep and "+metricLabels[k]);const low=a.filter(r=>r.m<480).map(r=>r.v),high=a.filter(r=>r.m>=480).map(r=>r.v);
-  legend("pair",[["#979da5","Under 8h · "+low.length],["#454B54","8h or more · "+high.length]]);
+  legend("pair",[[theme.contrast,"Under 8h · "+low.length,"square"],[green,"8h or more · "+high.length]]);
   const diff=median(high)-median(low),pct=median(low)?100*diff/median(low):null;
   note("pair",Math.min(low.length,high.length)<5?"Five matched nights per group needed.":({steps:"Steps the day before",workouts:"Workout minutes the day before",pulse:"Resting HR after",hrv:"HRV after"})[k]+" 8h+ nights had a median of <strong>"+pretty(median(high),k)+"</strong> vs <strong>"+pretty(median(low),k)+"</strong> for shorter nights."+(pct==null?"":(Math.abs(pct)<10?" A small gap of ":" A gap of ")+compact(Math.abs(pct))+"%."),
     a.length+" of "+subset.length+" nights matched. This comparison cannot tell you what caused the difference.");
@@ -1239,18 +1361,19 @@ function weekly(isSleep,a){
 function monthlyStages(){
  const data=subset.filter(r=>r.stages&&r.stages.some(Boolean));
  if(!data.length)return blankChart("stage","No complete stage estimates.");
- const g=axes("stagePlot",218,42,12),a=periodGroups(data,true),w=(g.end-g.left)/a.length;
+ const g=axes("stagePlot",292,42,12),a=periodGroups(data,true),w=(g.end-g.left)/a.length;
  const names=["Deep","Light","REM"],tones=theme.stages;
  const parts=a.map(b=>names.map((_,i)=>average(b.items.map(r=>r.stages[i]))));
  const total=p=>p.reduce((s,x)=>s+x,0),hi=share?100:Math.max(600,Math.ceil(Math.max(...parts.map(total))/120)*120);
  if(!share)hoursAxis(g,hi,120);
  else for(let i=0;i<=100;i+=25)g.s+=line(g.left,g.y(i,100),g.end,g.y(i,100),grid)+textAt(g.left-7,g.y(i,100)+3,i+"%","end");
  a.forEach((b,i)=>{
-  const x=g.left+(i+.5)*w,p=parts[i],width=Math.min(80,w*.63);
+  const x=g.left+(i+.5)*w,p=parts[i],width=Math.min(92,w*.8);
   let base=0;
   p.forEach((n,j)=>{const next=base+(share?100*n/total(p):n);g.s+=rect(x-width/2,g.y(next,hi),width,g.y(base,hi)-g.y(next,hi),tones[j]);base=next});
   g.s+=textAt(x,g.b+18,b.title.slice(0,3));
-  g.points.push({x,y:g.y(base,hi),group:b.title+" · "+b.items.length+" nights",r:b.items[0],tip:names.map((s,j)=>s+" "+(share?ratioText(p[j]/total(p)):dur(p[j]))).join(" · ")});
+  stageLabels(g,x,width,p,hi);
+  g.points.push({x,y:g.y(base,hi),parts:p,group:b.title+" · "+b.items.length+" nights",r:b.items[0],tip:"Total · "+dur(total(p))+"\\n"+names.map((s,j)=>s+" "+(stageValues(p)[j+1])).join(" · ")});
  });
  mount(g,"Monthly sleep stages",true);legend("stage",names.map((n,i)=>[tones[i],n]));
  note("stage","Complete breakdowns for "+data.length+" of "+subset.length+" nights.");
@@ -1294,7 +1417,7 @@ function energy(){
   const g=axes("fuelPlot",sets.length*53+26,small?93:132,small?55:94),max=Math.max(1,...sets.map(s=>s.med));
   sets.forEach((s,i)=>{
    const y=29+i*53,width=(g.end-g.left)*s.med/max;
-   g.s+=labelAt(g.left-10,y-1,s.name,ink,small?11:14,"end",600)+labelAt(g.left-10,y+14,s.rows.length+(s.rows.length<20?"d · small":" days"),neutral,11,"end")+rect(g.left,y-9,width,18,ochre)+labelAt(g.left+width+8,y+4,num(s.med),ink,13);
+   g.s+=labelAt(g.left-10,y-1,s.name,ink,small?11:14,"end",600)+labelAt(g.left-10,y+14,s.rows.length+(s.rows.length<20?"d · small":" days"),neutral,11,"end")+rect(g.left,y-9,width,18,ochre)+(showLabels("fuelPlot")?labelAt(g.left+width+8,y+4,num(s.med),ink,13):"");
    g.points.push({x:g.left+width,y,group:s.name,r:s.rows[0],tip:prettyEnergy(s.med,f)+" · "+s.rows.length+" days"});
   });
   mount(g,"Median energy by sport");note("fuel","Small samples have fewer than 20 days.","No session means no logged workout. Activity categories can overlap.");return;
@@ -1315,7 +1438,7 @@ function energy(){
   }
   const x=X(s.med);
   g.s+='<path d="M'+x+' '+(y-6)+'l6 6 -6 6 -6 -6Z" fill="white" stroke="'+ink+'" stroke-width="1.6"/>';
-  if(!small)g.s+=labelAt(g.end+12,y+4,num(s.med)+" kcal",ink,12,"start",650);
+  if(!small&&showLabels("fuelPlot"))g.s+=labelAt(g.end+12,y+4,num(s.med)+" kcal",ink,12,"start",650);
  });
  g.points.sort((a,b)=>a.r.t-b.r.t);mount(g,"Energy by activity");
  const ranked=sets.filter(s=>s.rows.length>=5).sort((a,b)=>b.med-a.med);
@@ -1336,7 +1459,7 @@ function fitness(){
     if(week.length>=4){path+=(r.t===last+dayMs?"L":"M")+x+" "+Y(median(week.map(z=>z.v)));last=r.t}
     g.s+=dot(x,y,2.6,c,detailed?.55:.16);
     const both=["vo2","pulse"].filter(j=>measure(r.key,j)!=null).map(j=>measures[j]+" · "+formatValue(measure(r.key,j),j)).join("\\n");
-    g.points.push({r,x,y,tip:both});
+    g.points.push({r,x,y,series:k,tip:both});
    }
    g.s+='<path d="'+path+'" fill="none" stroke="'+c+'" stroke-width="3"/>';
    if(v.length>=28)changes.push((i?"resting pulse":"VO₂ max")+" went from "+formatValue(median(v.slice(0,14)),k)+" to <strong>"+formatValue(median(v.slice(-14)),k)+"</strong>");
@@ -1426,6 +1549,8 @@ function bodyClock(){
  const ramp=mode==="heart"?theme.heart:theme.movement;
  const low=mode==="heart"?quant(values,.05):0,cap=quant(values.filter(n=>n>0).length?values.filter(n=>n>0):values,.95);
  const fmtHour=n=>n==null?"No reading":mode==="heart"?num(n)+" bpm":formatValue(n,mode);
+ const table=labelTools(el,"Hourly readings");
+ if(labelMode(el.id)==="all")listValues(table,["Date",...data[0].map((_,j)=>hh(j))],data.map((row,i)=>[stamp(Date.parse(keys[i])),...row.map(fmtHour)]));
  c.textAlign="right";let last=-100;
  data.forEach((slots,i)=>{
    const y=top+i*pitch;
