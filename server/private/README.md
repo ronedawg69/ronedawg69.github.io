@@ -11,7 +11,9 @@ This Worker serves a signed-in owner's main sleep history as a yearly heatmap. E
 
 ## Data handling
 
-The browser sends its sign-in session to Cloudflare and receives wake dates and durations. The Worker sends the OAuth client credentials and refresh token to Google's token endpoint, then the access token and date range to Google Health. It processes the response in request memory and serves the summary with `Cache-Control: private, no-store`. It has no database, analytics, scheduled polling, or application logs. Provider and platform account retention policies still apply.
+The browser sends its sign-in session to Cloudflare and receives wake dates, durations, London start and wake times, minutes awake and available stage totals. The Worker sends the OAuth client credentials and refresh token to Google's token endpoint, then the access token and date range to Google Health. It processes the response in request memory and serves the summary with `Cache-Control: private, no-store`. It has no database, analytics, scheduled polling, or application logs. Provider and platform account retention policies still apply.
+
+The Patterns section compares rolling duration, weekday distributions by wake date, sleep timing split at a selectable hour and tracker stage estimates. Filters cover the selected year or its last 28 or 90 calendar days. The timing chart groups starts from noon through the following morning. Missing stages are excluded from stage averages. The browser calculates comparisons in memory using the same read-only sleep grant.
 
 The first request covers 35 days. The browser then requests all earlier available history in batches using an encrypted, expiring cursor. Each batch makes one token request and up to eight [sleep requests](https://developers.google.com/health/data-types/sleep) of 25 records, each with an eight-second timeout. The page retries failed batches twice with backoff and marks partial results. Reloading starts a fresh sync. No history is saved to browser storage. To disable access to Google Health, remove the Worker refresh token and revoke the Google grant. Do not enable paid features for this setup.
 

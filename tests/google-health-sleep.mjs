@@ -50,7 +50,11 @@ assert.ok(response.headers.get("Content-Security-Policy").includes("nonce-"+scri
 new Function(script[2]);
 assert.doesNotMatch(html, /8h 20m|example-token/);
 assert.equal(requests, 3);
-const cursor = JSON.parse(script[2].match(/add\((\{"nights":.*\})\);/)[1]).cursor;
+const initial = JSON.parse(script[2].match(/add\((\{"nights":.*\})\);/)[1]);
+assert.equal(initial.details[date].stages,null);
+assert.equal(initial.details[date].start,null);
+assert.equal(initial.details[date].awake,null);
+const cursor = initial.cursor;
 const more = body => new Request("https://example.test/history",{method:"POST",headers:{"X-Sleep-History":"1"},body});
 const owner = context(env.CYCLE_SIGNALS_OWNER_EMAIL);
 assert.equal((await worker.fetch(more(cursor),env,context("other@example.test"))).status,403);
@@ -62,11 +66,12 @@ globalThis.fetch = async (url,opts) => {
   assert.match(url.searchParams.get("filter"),/1899-12-31/);
   assert.equal(url.searchParams.get("pageToken"),pages ? "opaque-"+pages : null);
   pages++;
-  const sleep = {metadata:{mainSleep:true},interval:{endTime:"2008-06-06T23:42:00Z"},summary:{minutesAsleep:427}};
+  const sleep = {metadata:{mainSleep:true},interval:{startTime:"2008-06-06T15:42:00Z",endTime:"2008-06-06T23:42:00Z"},summary:{minutesAsleep:427,minutesAwake:"53",stagesSummary:[{type:"LIGHT",minutes:"247"},{type:"REM",minutes:100},{type:"DEEP",minutes:80}]}};
   return Response.json({dataPoints:[{sleep}],nextPageToken:pages<10?"opaque-"+pages:null});
 };
 const old = await (await worker.fetch(more(cursor),env,owner)).json();
 assert.deepEqual(old.nights,[["2008-06-07",427]]);
+assert.deepEqual(old.details["2008-06-07"],{start:1002,wake:42,awake:53,stages:[80,247,100]});
 assert.equal(pages,8);
 assert.ok(old.cursor && !old.cursor.includes("opaque-"));
 const last = await (await worker.fetch(more(old.cursor),env,owner)).json();
