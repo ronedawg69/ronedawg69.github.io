@@ -190,7 +190,7 @@ async function accessToken(env) {
 
   return token;
 }
-async function loadSleep(env,start,end,pageToken){
+async function loadSleep(env,start,end,pageToken,includeWake=false){
   const token=await accessToken(env);
   const url = new URL(sleepEndpoint);
   // UTC padding covers London summer time. Assign wake dates in London below.
@@ -216,7 +216,7 @@ async function loadSleep(env,start,end,pageToken){
       const date = londonDate.format(wakeTime);
       if (date >= start && date < end && Number(minutes) > (nights.get(date) ?? -1)) {
         nights.set(date, Number(minutes));
-        details[date]=sessionDetails(sleep,wakeTime);
+        details[date]=sessionDetails(sleep,wakeTime);if(includeWake)details[date].wakeTime=wakeTime;
       }
     }
     if (!nextPageToken) return {details,nights: [...nights]};
@@ -518,8 +518,8 @@ body,nav{background:white;color:#111827}
 .exkey i.square{border-radius:1px}.chartTag{pointer-events:none}.chartTag rect{rx:4;fill-opacity:.96!important;stroke:#d1d5db;stroke-width:.65}
 #stagePlot rect{stroke:#fff;stroke-width:.7}
 #stagePlot text{pointer-events:none}
-nav>div{flex-wrap:wrap;justify-content:center}</style></head><body><main>
-<nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="28" height="18" fill="none" stroke="#242927" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><div><a href="#overture">Overview</a><a href="#sleep">Sleep</a><a href="#signals">Activity</a><a href="/routes">Routes &amp; Weather</a><a href="#studio">Analysis</a><a href="#relations">Correlations</a><a href="#exports">CSV ↓</a></div><div id="range" class="switch" role="group" aria-label="Time period for charts"><button data-days="28">28 days</button><button data-days="90">90 days</button><button data-days="0">Full year</button></div><select id="year" aria-label="Calendar year"></select></nav>
+nav>div{flex-wrap:wrap;justify-content:center}.csTabs{display:flex;justify-content:center;gap:3px;align-items:center;width:max-content;max-width:100%;margin:16px auto 8px;padding:4px;border:1px solid #d8dedf;background:#f4f6f6;border-radius:32px}.csTabs a{display:block;text-decoration:none;font:600 clamp(12px,1.35vw,15px)/1.4 system-ui;padding:10px clamp(10px,2vw,24px);border-radius:30px;color:#273133!important}.csTabs a[aria-current]{background:#142327;color:white!important}</style></head><body><main>
+<div class="csTabs" role="navigation" aria-label="Cycle Signals dashboards"><a href="/" aria-current="page">Sleep &amp; Health</a><a href="/routes">Routes &amp; Weather</a></div><nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="28" height="18" fill="none" stroke="#242927" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><div><a href="#overture">Overview</a><a href="#sleep">Sleep</a><a href="#signals">Activity</a><a href="#studio">Analysis</a><a href="#relations">Correlations</a><a href="#exports">CSV ↓</a></div><div id="range" class="switch" role="group" aria-label="Time period for charts"><button data-days="28">28 days</button><button data-days="90">90 days</button><button data-days="0">Full year</button></div><select id="year" aria-label="Calendar year"></select></nav>
 <section id="overture"><h1>Your fortnight</h1>
 
 </section>
@@ -1867,15 +1867,22 @@ async function rideTrack(token,id){
  return {points,hourly}
 }
 
-function ridePage(nonce,today){
- return String.raw`<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Routes & Weather · Cycle Signals</title>
+function ridePage(nonce,today){return String.raw`<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Routes & Weather · Cycle Signals</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:0 4vw 45px;max-width:1420px;font:15px/1.55 system-ui;color:#17212b}nav,header,.row,.controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap}nav,header,.row{justify-content:space-between}nav{padding:20px 0;border-bottom:1px solid #dde3e5}a{color:inherit;text-underline-offset:4px}nav a{text-decoration:none;font-weight:600}h1,h2{font:normal clamp(34px,4vw,56px)/1.15 Georgia;margin:0;letter-spacing:-.035em}header{margin:36px 0 20px}h2{font-size:29px;margin-bottom:8px}button,input,select{font:inherit;max-width:100%;padding:8px 13px;border:1px solid #cad2d4;border-radius:20px;background:white;color:inherit}button,select{cursor:pointer}button:hover{background:#ecf6f3}.controls{gap:10px}.controls select{min-width:200px}small,p,footer,#readout{color:#51616a}main{display:grid;grid-template-columns:1.65fr 1fr;gap:4vw;margin:22px 0}aside{padding:12px 0}figure{margin:0;min-width:0}svg{display:block;width:100%;background:#f5f8f7;border-radius:14px}#scrub{width:100%;padding:0;accent-color:#007865;margin:18px 0 6px}#stats{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #dfe5e7;margin-top:22px}#stats div{padding:12px 0;border-bottom:1px solid #dfe5e7}strong{font-size:23px;display:block;font-weight:600;letter-spacing:-.03em}#wind{font:23px/1.35 Georgia;color:#142b31}footer{border-top:1px solid #dfe5e7;padding-top:16px;font-size:13px}#msg{font-size:14px}#key{font-size:13px;margin:12px 0}i{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 5px 0 10px}i:first-child{margin-left:0}[hidden]{display:none!important}
 @media(max-width:800px){main{grid-template-columns:1fr;gap:10px}.controls{width:100%}header{margin-top:24px}.controls select{width:100%}body{font-size:14px}#key{font-size:12px}}
-</style>
-<nav><a href="/">← Cycle Signals</a><b>Routes &amp; Weather</b></nav>
-<header><h1>On the bike</h1><div class="controls"><button id="recent">Last 90 days</button><input type="month" aria-label="Choose a month" id="month" max="MONTH" min="2000-01"></div></header>
-<div class="row"><div class="controls"><select id="rides" aria-label="Choose a ride"></select><button id="prev">Earlier</button><button id="next">Later</button></div><small id="count"></small></div>
+.csTabs{display:flex;justify-content:center;gap:3px;align-items:center;width:max-content;max-width:100%;margin:16px auto 8px;padding:4px;border:1px solid #d8dedf;background:#f4f6f6;border-radius:32px}.csTabs a{display:block;text-decoration:none;font:600 clamp(12px,1.35vw,15px)/1.4 system-ui;padding:10px clamp(10px,2vw,24px);border-radius:30px;color:#273133!important}.csTabs a[aria-current]{background:#142327;color:white!important}.subnav{display:flex;gap:18px;flex-wrap:wrap;border-bottom:1px solid #dbe2e4;margin:0 0 18px}.subnav button{border:none;border-radius:0;padding:10px 0;border-bottom:3px solid transparent;color:#53606a}.subnav [aria-pressed=true]{color:#11252c;border-color:#007865;font-weight:650}.duo{display:grid;grid-template-columns:1.3fr 1fr;gap:4vw;margin:22px 0}#conditions .duo{grid-template-columns:1fr 1fr}canvas{width:100%;display:block;border-radius:12px;touch-action:pan-y}.ramp{flex:1;height:9px;background:linear-gradient(90deg,#bce9dc,#007963,#063630)}#lab{margin-bottom:26px}#lab section{margin-top:28px}#grouping{margin:18px 0}#progress{font-size:14px;color:#50616a}#group{max-width:100%}#lab strong{font:36px/1.3 Georgia}#lab small{display:block}#lab h3{font-size:17px}.matrix{display:grid;grid-template-columns:1.15fr repeat(3,1fr);gap:4px;align-items:stretch}.matrix>*{padding:10px 2px;text-align:center;align-content:center;font-size:13px}.matrix button{border:0;border-radius:6px;min-height:74px;font-weight:650}.matrix button small{color:inherit;font-weight:400}.matrix button:hover{outline:2px solid #162636}.matrix span:first-child{text-align:left}#examples button{margin:3px;font-size:13px}#prediction{padding:26px;background:#eef6f3;border-radius:14px}#prediction strong{font-size:48px}#lab details{border-top:1px solid #dbe2e4;padding:15px 0}summary{cursor:pointer}#rest{width:115px} @media(max-width:800px){.duo,#conditions .duo{grid-template-columns:1fr}.subnav{gap:4px 14px;font-size:14px}.matrix>*{font-size:12px}}header button[aria-pressed=true]{background:#15262c;color:white}#progress{padding:6px 0}#views button[aria-pressed=true]{background:none}</style>
+<div class="csTabs" role="navigation" aria-label="Cycle Signals dashboards"><a href="/">Sleep &amp; Health</a><a href="/routes" aria-current="page">Routes &amp; Weather</a></div>
+<header><h1>On the bike</h1><div class="controls"><button id="recent" aria-pressed="true">Last 90 days</button><button id="long" aria-pressed="false">Since May 2026</button><input type="month" aria-label="Choose a month" id="month" max="MONTH" min="2000-01"></div></header>
+<div class="subnav" id="views"><button data-view="ride" aria-pressed="true">Single ride</button><button data-view="map">Route heatmap</button><button data-view="conditions">Weather &amp; sleep</button><button data-view="plan">Ride planner</button></div>
+<div id="lab" hidden>
+<div class="row"><span id="progress" role="status"></span><button id="retry" hidden>Retry missing rides</button></div>
+<div id="grouping" class="controls"><label for="group">Compare rides</label><select id="group"></select></div>
+<section id="map" hidden><div class="duo"><figure><canvas id="atlas" width="1440" height="960" aria-label="North-up map of ride frequency" role="img"></canvas><div class="row"><small>Fewer rides</small><span class="ramp"></span><small>More rides</small></div><p id="hover">Move over a route to see how many rides crossed that area.</p></figure><aside><h2>Where you ride most</h2><div id="freq"></div><p>Each ride counts once per square, even at a long red light. Select a route above to zoom in. North is up.</p><label>Grid size <select id="cell"><option value="80">80 m</option><option value="160" selected>160 m</option><option value="320">320 m</option></select></label></aside></div></section>
+<section id="conditions" hidden><h2>What changes your ride time?</h2><p id="compare"></p><div class="duo"><div><h3>Wind and precipitation</h3><div id="weatherGrid"></div></div><div><h3>Sleep and temperature</h3><div id="sleepGrid"></div></div></div><p>Each cell shows the median difference from that route’s usual time and the number of rides. Teal is quicker, orange is slower. A dash means no observations. Select a cell to see its rides.</p><div id="examples"></div><p id="coverage"></p></section>
+<section id="plan" hidden><div class="duo"><div><h2>When should I leave?</h2><p id="planInfo"></p><label>Departure in London <select id="departure"></select></label><p><label>Sleep before the ride (hours) <input id="rest" type="number" min="0" max="16" step=".25" placeholder="Unknown"></label></p><p id="forecast"></p></div><div id="prediction"></div></div></section>
+<details><summary>How the comparisons work</summary><p>Routes are grouped in the same direction using nearby starts and finishes, similar distances and three points along the track. Rides shorter than 1 km and incomplete tracks stay on the map only. Ride time includes stops between the first and last GPS points. Comparisons use routes with at least three rides. Sleep comes from the main sleep ending before the ride on the same London date. Missing sleep stays unknown.</p><p>Wind is the component along your start-to-finish direction at mid-ride. Below −3 km/h is a tailwind, above 3 km/h is a headwind. Wet means at least 0.1 mm estimated during the ride. These are associations. Traffic, effort and stops can change the result.</p><p>The planner compares a route median with a regularised linear model using wind, precipitation, temperature and sleep. It tests each ride against earlier rides only, starting after eight complete examples. It uses the model only if it wins on at least five test cases in aggregate and all inputs are available. Historical tests use estimated past weather, so live forecast errors can add uncertainty.</p></details>
+</div><div id="single"><div class="row"><div class="controls"><select id="rides" aria-label="Choose a ride"></select><button id="prev">Earlier</button><button id="next">Later</button></div><small id="count"></small></div>
 <p role="status" id="msg">Finding rides…</p>
 <main id="detail" hidden><figure>
 <svg viewBox="0 0 660 455" role="img" aria-label="North-up GPS route with estimated wind exposure">
@@ -1885,10 +1892,169 @@ function ridePage(nonce,today){
 <input type="range" id="scrub" min="0" value="0" aria-label="Explore the ride"><div id="readout"></div>
 <div id="key"><i style="background:#bf542b"></i>Headwind <i style="background:#657796"></i>Crosswind <i style="background:#007960"></i>Tailwind <i style="background:#adb4bc"></i>Unknown</div></figure>
 <aside><h2 id="date"></h2><small id="time"></small><div id="stats"></div><p id="wind"></p><p id="note"></p></aside></main>
-<footer>Times in London. Distance follows the recorded GPS track and skips gaps over two minutes. Weather estimates from <a href="https://open-meteo.com/" rel="noreferrer">Open-Meteo</a> use the ride midpoint rounded to 0.1° and the ride dates. No GPS trace goes to a map service. Wind estimates use the direction you rode and exclude local shelter.</footer>
+</div><footer>Times in London. Distance follows the recorded GPS track and skips gaps over two minutes. Weather estimates from <a href="https://open-meteo.com/" rel="noreferrer">Open-Meteo</a> use the ride midpoint rounded to 0.1° and the ride dates. No GPS trace goes to a map service. Wind estimates use the direction you rode and exclude local shelter.</footer>
 <script nonce="NONCE">
 const $=id=>document.getElementById(id),fmt=(t,opts)=>new Date(t).toLocaleString("en-GB",{timeZone:"Europe/London",...opts}),clock=t=>fmt(t,{hour:"2-digit",minute:"2-digit"}),day=t=>fmt(t,{weekday:"short",day:"numeric",month:"short"});
 let list=[],seq=0;
+let longRange=false,listing=false;
+function periods(){
+ if(!longRange)return [$("month").value];
+ const months=[];for(let k=0;k<120;k++){let m=new Date(Date.UTC(2026,4+k,1)).toISOString().slice(0,7);if(m>$("month").max)break;months.push(m)}
+ return months
+}
+async function chunks(fn){
+ const data=periods(),result=[];let pos=0;
+ async function step(){while(pos<data.length){const i=pos++;result[i]=await fn(data[i])}}
+ await Promise.all([step(),step()]);return result
+}
+let view="ride",run=0,rows=[],groups=[],sleepData={},busy=false,active="",fail=0,ready=false,weatherSeq=0;
+const tracks=new Map(),median=a=>{let v=[...a].sort((a,b)=>a-b);return (v[Math.floor((v.length-1)/2)]+v[Math.floor(v.length/2)])/2},civil=t=>new Date(t).toLocaleDateString("sv-SE",{timeZone:"Europe/London"}),km=(a,b)=>111.195*Math.hypot(a[0]-b[0],(a[1]-b[1])*Math.cos(a[0]*Math.PI/180));
+function analyse(r,d){
+ const p=d.points,h=d.hourly,a=p[0],b=p.at(-1),start=a[2],end=b[2],min=(end-start)/60000;
+ const points=[a],dist=[0];let length=0,gap=0;
+ for(let i=1;i<p.length;i++){
+  const dt=p[i][2]-p[i-1][2],k=km(p[i],p[i-1]);
+  if(dt>120000||dt<=0||k>dt/3600000*110){gap+=Math.max(dt,0);continue}
+  length+=k;if(length-dist.at(-1)>.03){dist.push(length);points.push(p[i])}
+ }
+ const line=[a,...[.25,.5,.75].map(f=>points[dist.findIndex(v=>v>=length*f)]||b),b];
+ const j=h?.time.indexOf(Math.round((start+end)/7200000)*3600),temp=h?.temperature_2m[j]??null,ws=h?.wind_speed_10m[j],wd=h?.wind_direction_10m[j];
+ const angle=Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180),b[0]-a[0]),wind=ws==null||wd==null||km(a,b)<.3?null:ws*Math.cos(wd*Math.PI/180-angle);
+ let mm=0;for(let u=Math.floor(start/3600000)*3600000;u<end;u+=3600000){const m=h?.precipitation[h.time.indexOf(u/1000+3600)];if(m==null){mm=null;break}mm+=m*(Math.min(end,u+3600000)-Math.max(start,u))/3600000}
+ const s=sleepData[civil(start)],rest=s&&s[1]<=start?s[0]/60:null;
+ return {r,points,line,length,min,start,angle,wind,mm,temp,rest,ok:length>=1&&min>2&&min<240&&gap<.1*(end-start)&&length/min*60<65}
+}
+function resetLab(){
+ run++;weatherSeq++;$("grouping").hidden=true;rows=[];groups=[];active="";busy=false;ready=false;fail=0;sleepData={};$("group").replaceChildren();$("retry").hidden=true;$("progress").textContent="Finding rides…";for(const x of ["map","conditions","plan"])$(x).hidden=true;
+}
+function changeView(x){
+ view=x;for(const b of $("views").children)b.setAttribute("aria-pressed",b.dataset.view===x);
+ $("single").hidden=x!=="ride";$("lab").hidden=x==="ride";
+ if(x!=="ride"&&!listing&&list.length){if(!busy&&!ready)loadLab();else if(ready)renderLab()}
+}
+for(const b of $("views").children)b.onclick=()=>changeView(b.dataset.view);
+$("retry").onclick=()=>{resetLab();loadLab()};
+async function loadLab(){
+ const id=++run,month=$("month").value;busy=true;
+ const todo=list.filter(r=>!tracks.has(r.id));let done=list.length-todo.length;
+ const status=()=>{$("progress").textContent="Reading tracks · "+done+" / "+list.length+" rides";};
+ status();
+ const sleeps=chunks(m=>api({month:m,sleep:true}).then(d=>d.sleep).catch(()=>({}))).then(ds=>Object.assign({},...ds));
+ async function work(){
+  while(todo.length&&id===run){
+   const part=todo.splice(0,3);
+   try{const d=await api({ids:part.map(r=>r.id)});d.batch.forEach((v,i)=>{if(v?.points)tracks.set(part[i].id,v)})}catch{}
+   if(id!==run)return;done+=part.length;status()
+  }
+ }
+ const [nights]=await Promise.all([sleeps,work(),work(),work()]);if(id!==run)return;
+ const missing=list.filter(r=>!tracks.has(r.id));
+ if(missing.length){
+  $("progress").textContent="Retrying "+missing.length+" missing tracks…";
+  todo.push(...missing);done=list.length-missing.length;
+  await Promise.all([work(),work()]);if(id!==run)return
+ }
+ sleepData=nights||{};rows=list.filter(r=>tracks.has(r.id)).map(r=>analyse(r,tracks.get(r.id))).sort((a,b)=>a.start-b.start);
+ $("grouping").hidden=!rows.length;fail=list.length-rows.length;busy=false;ready=true;$("retry").hidden=!fail&&Object.keys(sleepData).length>0;
+ for(const a of rows.filter(x=>x.ok)){
+  let g=groups.find(g=>{const b=g.rides[0];return Math.abs(a.length/b.length-1)<.2&&a.line.every((p,i)=>km(p,b.line[i])<((i===0||i===4)?.65:1))});
+  if(!g){g={rides:[]};groups.push(g)}g.rides.push(a);a.group=g
+ }
+ groups.sort((a,b)=>b.rides.length-a.rides.length);
+ groups.forEach((g,i)=>{g.name="Route "+(i+1)+" · "+median(g.rides.map(x=>x.length)).toFixed(1)+" km "+["N","NE","E","SE","S","SW","W","NW"][(Math.round(g.rides[0].angle*4/Math.PI)+8)%8]+" · "+g.rides.length+" rides";g.base=median(g.rides.map(x=>x.min))});
+ $("progress").textContent=rows.length+" tracks · "+groups.filter(g=>g.rides.length>=3).length+" repeated routes"+(fail?" · "+fail+" failed":"")+(Object.keys(sleepData).length?"":" · sleep unavailable");
+ renderLab()
+}
+$("group").onchange=()=>{active=$("group").value;renderLab()};
+function renderLab(){
+ weatherSeq++;for(const x of ["map","conditions","plan"])$(x).hidden=x!==view||!rows.length;
+ if(!rows.length||view==="ride")return;
+ const opts=groups.filter(g=>view==="map"?g.rides.length>=2:g.rides.length>=3);
+ if(view==="plan"&&active==="")active=opts.length?"0":"";
+ if(!opts[+active])active="";
+ $("group").replaceChildren();if(view!=="plan")$("group").add(new Option(view==="map"?"All tracks":"All repeated routes",""));opts.forEach((g,i)=>$("group").add(new Option(g.name,i)));$("group").value=active;
+ const g=active===""?null:groups[+active];
+ if(view==="map")atlas(g?.rides||rows);if(view==="conditions")conditions(g?.rides||opts.flatMap(x=>x.rides));if(view==="plan")planner(g)
+}
+$("cell").onchange=renderLab;
+function atlas(data){
+ const c=$("atlas"),ctx=c.getContext("2d"),size=+$("cell").value,base=data[0].points[0],cells=new Map();
+ let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
+ for(const row of data){
+  const seen=new Set();
+  for(const p of row.points){
+   const x=Math.floor(111195*(p[1]-base[1])*Math.cos(base[0]*Math.PI/180)/size),y=Math.floor(111195*(base[0]-p[0])/size),key=x+","+y;
+   if(seen.has(key))continue;seen.add(key);cells.set(key,(cells.get(key)||0)+1);l=Math.min(x,l);r=Math.max(x,r);t=Math.min(t,y);b=Math.max(y,b)
+  }
+ }
+ const z=Math.min(1330/(r-l+1),835/(b-t+1)),ox=720-z*(r+l+1)/2,oy=480-z*(b+t+1)/2,max=Math.max(...cells.values());
+ ctx.fillStyle="#f2f6f6";ctx.fillRect(0,0,1440,960);
+ for(const [key,n] of cells){
+  const [x,y]=key.split(",").map(Number),v=Math.sqrt(n/max);ctx.fillStyle="hsl(169 70% "+(86-73*v)+"%)";ctx.fillRect(ox+x*z,oy+y*z,Math.max(2,z-.8),Math.max(2,z-.8))
+ }
+ ctx.fillStyle="#203637";ctx.font="28px system-ui";ctx.fillText("↑ N",1340,48);const bar=10**Math.floor(Math.log10(280*size/z));ctx.fillRect(40,920,z*bar/size,4);ctx.fillText(bar>=1000?bar/1000+" km":bar+" m",40,906);
+ $("freq").innerHTML="<strong>"+data.length+" rides</strong><p>Your busiest "+size+" m square appears on "+max+" rides ("+Math.round(max/data.length*100)+"%).</p>";
+ $("hover").textContent="Move over a square to see its ride count.";
+ c.onpointermove=e=>{const q=c.getBoundingClientRect(),x=Math.floor(((e.clientX-q.left)*1440/q.width-ox)/z),y=Math.floor(((e.clientY-q.top)*960/q.height-oy)/z);$("hover").textContent=(cells.get(x+","+y)||0)+" of "+data.length+" rides passed through this square."}
+}
+function conditions(data){
+ $("examples").replaceChildren();
+ function grid(id,cols,labels,fn){
+  const el=$(id);el.className="matrix";el.replaceChildren();
+  const label=v=>{const s=document.createElement("span");s.textContent=v;el.append(s)};
+  label("");cols.forEach(label);
+  labels.forEach((name,y)=>{label(name);cols.forEach((col,x)=>{
+   const set=data.filter(a=>fn(a)===y*3+x),n=set.length;
+   if(!n){label("—");return}
+   const v=median(set.map(a=>a.min-a.group.base)),b=document.createElement("button");
+   b.style.background="hsl("+(v<0?166:26)+" 66% "+(97-Math.min(Math.abs(v)*4,28))+"%)";b.innerHTML=(v>0?"+":"")+v.toFixed(1)+" min<small>"+n+(n===1?" ride":" rides")+"</small>";b.title=name+" · "+col;
+   b.onclick=()=>{$("examples").textContent=name+" · "+col+"  ";for(const a of set){const q=document.createElement("button");q.textContent=day(a.start)+" "+clock(a.start)+" · "+Math.round(a.min)+" min";q.onclick=()=>{changeView("ride");show(list.indexOf(a.r))};$("examples").append(q)}};el.append(b)
+  })})
+ }
+ grid("weatherGrid",["Tailwind","Across / calm","Headwind"],["Dry","Wet"],a=>a.wind==null||a.mm==null?-1:(a.mm>=.1?3:0)+(a.wind < -3?0:a.wind>3?2:1));
+ grid("sleepGrid",["< 6 h","6–8 h","8 h+"],["< 8°C","8–15°C","15°C+"],a=>a.temp==null||a.rest==null?-1:(a.temp<8?0:a.temp<15?3:6)+(a.rest<6?0:a.rest<8?1:2));
+ $("coverage").textContent=data.filter(a=>a.rest!=null&&a.temp!=null).length+" of "+data.length+" comparable rides have both sleep and temperature.";
+ const faster=data.filter(a=>a.wind!=null&&a.wind < -3),slower=data.filter(a=>a.wind>3),delta=s=>median(s.map(a=>a.min-a.group.base));
+ $("compare").textContent=!data.length?"No route has three comparable rides in this period. Try the last 90 days.":Math.min(faster.length,slower.length)<3?"There are too few headwind or tailwind examples for a reliable comparison.":Math.abs(delta(slower)-delta(faster))<.05?"Headwind and tailwind rides had the same median time difference to the nearest tenth of a minute.":"After accounting for the route median, headwind rides ("+slower.length+") were "+Math.abs(delta(slower)-delta(faster)).toFixed(1)+" min "+(delta(slower)>delta(faster)?"slower":"quicker")+" than tailwind rides ("+faster.length+")."
+}
+function model(train,a){
+ const features=r=>[r.wind/10,Math.min(r.mm,2),(r.temp-12)/8,r.rest-7];
+ const avg=v=>v.reduce((s,n)=>s+n,0)/v.length,xx=train.map(features),mx=features(a).map((_,i)=>avg(xx.map(x=>x[i]))),my=avg(train.map(x=>x.min));
+ const x=xx.map(row=>row.map((v,i)=>v-mx[i])),w=[0,0,0,0],res=train.map(r=>r.min-my);
+ for(let k=0;k<30;k++)for(let i=0;i<4;i++){
+  let sum=0,d=6;for(let j=0;j<x.length;j++){const u=x[j][i];sum+=u*(res[j]+u*w[i]);d+=u*u}
+  for(let j=0;j<x.length;j++)res[j]-=x[j][i]*(sum/d-w[i]);w[i]=sum/d
+ }
+ return my+features(a).reduce((s,v,i)=>s+(v-mx[i])*w[i],0)
+}
+async function planner(g){
+ const version=weatherSeq;$("forecast").textContent="";$("departure").replaceChildren();$("rest").value="";$("prediction").textContent="";
+ if(!g){$("planInfo").textContent="You need three rides along a similar route in the same direction.";return}
+ const data=g.rides,full=data.filter(r=>[r.wind,r.mm,r.rest,r.temp].every(Number.isFinite)),err=[],normal=[];
+ for(let i=8;i<full.length;i++){
+  const a=full[i],base=median(data.filter(r=>r.start<a.start).map(r=>r.min));
+  err.push(Math.abs(model(full.slice(0,i),a)-a.min));normal.push(Math.abs(base-a.min))
+ }
+ const mae=x=>x.reduce((s,v)=>s+v,0)/x.length,win=err.length>=5&&mae(err)<mae(normal);
+ $("planInfo").textContent="Typical time "+Math.round(g.base)+" min · "+full.length+" rides with complete weather and sleep. "+(err.length>=5?"Average error over "+err.length+" later rides was "+mae(err).toFixed(1)+" min with weather and sleep versus "+mae(normal).toFixed(1)+" min for the route median.":"At least 13 complete examples are needed to test adjustments.");
+ const ref=data.at(-1);let h;
+ function estimate(){
+  if(version!==weatherSeq)return;
+  const j=+$("departure").value,t=h?.time[j]*1000,rest=$("rest").value===""?null:+$("rest").value,temp=h?.temperature_2m[j],ws=h?.wind_speed_10m[j],wd=h?.wind_direction_10m[j],rain=h?.precipitation[j+1];
+  const wind=ws==null||wd==null||km(ref.line[0],ref.line[4])<.3?null:ws*Math.cos(wd*Math.PI/180-ref.angle),mm=rain==null?null:rain*g.base/60;
+  const use=win&&[wind,temp,mm,rest].every(Number.isFinite)&&rest>=0&&rest<=16;
+  const times=data.map(a=>a.min).sort((a,b)=>a-b),v=use?Math.min(times.at(-1),Math.max(times[0],model(full,{wind,temp,mm,rest}))):g.base;
+  $("prediction").innerHTML=(use?"Weather and sleep estimate":"Usual ride time")+"<strong>"+Math.round(v)+" min</strong>"+(t?"Estimated arrival "+clock(t+60000*Math.round(v)):"")+"<p>Middle half of past rides · "+Math.round(times[Math.floor(times.length*.25)])+"–"+Math.round(times[Math.floor(times.length*.75)])+" min</p>"+(use?"":win?"Enter sleep and choose a departure with complete weather for an adjusted estimate.":"The route median is the best supported estimate so far.");
+  $("forecast").textContent=!h?"Using your ride history while checking the forecast…":(temp==null?"":temp.toFixed(1)+"°C · ")+(wind==null?"Wind unavailable":Math.round(Math.abs(wind))+" km/h "+(wind>0?"against you":"behind you"))+(rain==null?"":" · "+rain.toFixed(1)+" mm next hour")
+ }
+ function preset(){const t=h.time[+$("departure").value]*1000,s=sleepData[civil(t)];$("rest").value=s&&s[1]<=t?(s[0]/60).toFixed(2):"";estimate()}
+ $("rest").oninput=estimate;$("departure").onchange=null;estimate();
+ try{
+  const d=await api({forecast:ref.line[2].slice(0,2)});if(version!==weatherSeq)return;h=d.hourly;
+  h.time.forEach((t,i)=>{if(t*1000>Date.now()&&i<h.time.length-1)$("departure").add(new Option(day(t*1000)+" · "+clock(t*1000),i))});if(!$("departure").length)throw Error();
+  $("departure").onchange=preset;preset()
+ }catch{if(version===weatherSeq){h=null;estimate();$("forecast").textContent="Forecast unavailable. Showing the route median."}}
+}
 async function api(body){
  const r=await fetch("/route-data",{method:"POST",redirect:"error",headers:{"X-Ride":"1","Content-Type":"application/json"},body:JSON.stringify(body)});
  if(r.status===403){location.reload();throw Error()}
@@ -1896,23 +2062,24 @@ async function api(body){
 }
 function message(m){$("msg").textContent=m;$("msg").hidden=!m}
 async function find(){
- const s=++seq;list=[];$("rides").replaceChildren();$("count").textContent="";$("detail").hidden=true;message("Finding rides…");
+ const s=++seq;resetLab();list=[];$("rides").replaceChildren();$("count").textContent="";$("detail").hidden=true;message("Finding rides…");
  try{
- let page,total=0;do{
- const d=await api({month:$("month").value,page});if(seq!==s)return;
+ listing=true;$("recent").setAttribute("aria-pressed",!longRange&&!$("month").value);$("long").setAttribute("aria-pressed",longRange);
+ let total=0;await chunks(async month=>{let page;do{
+ const d=await api({month,page});if(seq!==s)return;
  total+=d.rides.length;list.push(...d.rides.filter(x=>x.gps));page=d.page
- }while(page)
+ }while(page)});if(seq!==s)return;listing=false;list=[...new Map(list.map(r=>[r.id,r])).values()];
  list.sort((a,b)=>b.start-a.start);
  $("count").textContent=list.length+" of "+total+" rides marked with GPS";
  list.forEach((r,i)=>$("rides").add(new Option(day(r.start)+" · "+clock(r.start),i)));
- if(list.length)show(0);else message("No GPS rides in this period. Choose a different month.")
- }catch(e){if(seq===s)message("Couldn’t load rides. Try another month or reload.")}
+ if(list.length){show(0);if(view!=="ride")loadLab()}else $("progress").textContent="No GPS rides in this period. Choose a different month.",message($("progress").textContent)
+ }catch(e){if(seq===s)$("progress").textContent="Ride list unavailable.",message("Couldn’t load rides. Try another month or reload.")}
 }
 async function show(i){
  if(!list[i])return;
  const s=++seq,r=list[i];$("rides").selectedIndex=i;$("prev").disabled=i===list.length-1;$("next").disabled=i===0;
  $("detail").hidden=true;message("Loading track and weather…");
- try{const d=await api({id:r.id});if(seq!==s)return;draw(d.points,d.hourly);message("");$("detail").hidden=false}
+ try{const d=tracks.get(r.id)||await api({id:r.id});tracks.set(r.id,d);if(seq!==s)return;draw(d.points,d.hourly);message("");$("detail").hidden=false}
  catch(e){if(seq===s)message(e.message||"Unable to load this ride.")}
 }
 function draw(p,h){
@@ -1947,8 +2114,10 @@ function draw(p,h){
  const slider=$("scrub");slider.max=n-1;slider.value=0;
  slider.oninput=()=>{const i=+slider.value;$("dot").setAttribute("cx",screen[i][0]);$("dot").setAttribute("cy",screen[i][1]);$("readout").textContent=clock(p[i][2])+" · "+dist[i].toFixed(2)+" km · "+(i?names[kinds[i]]:"Start")};slider.oninput()
 }
-$("recent").onclick=()=>{$("month").value="";find()};$("month").onchange=find;$("rides").onchange=()=>show($("rides").selectedIndex);$("prev").onclick=()=>show($("rides").selectedIndex+1);$("next").onclick=()=>show($("rides").selectedIndex-1);find()</script></html>`.replace("NONCE",nonce).replace("MONTH",today.slice(0,7))
-}
+$("long").onclick=()=>{longRange=true;$("month").value="";find()};$("recent").onclick=()=>{longRange=false;$("month").value="";find()};$("month").onchange=()=>{longRange=false;find()};$("rides").onchange=()=>show($("rides").selectedIndex);$("prev").onclick=()=>show($("rides").selectedIndex+1);$("next").onclick=()=>show($("rides").selectedIndex-1);
+window.addEventListener("hashchange",()=>{if(["#plan","#map","#conditions"].includes(location.hash)){changeView(location.hash.slice(1));if(!longRange)$("long").click()}});
+if(["#plan","#map","#conditions"].includes(location.hash)){longRange=true;changeView(location.hash.slice(1))}
+find()</script></html>`.replace('NONCE',nonce).replace('MONTH',today.slice(0,7))}
 export default {
   async fetch(request, env, ctx) {
     const nonce = crypto.randomUUID();
@@ -1983,12 +2152,32 @@ export default {
       if(new URL(request.url).origin!==rideHost)return reply("Not found",404);
       if(path==="/connect-routes"||path==="/route-callback")return rideAuth(request,env,reply);
       let token;
-      try{token=await rideAccess(request,env)}catch{return reply('<p>Routes are disconnected. <a href="/connect-routes">Connect ride locations</a></p>',403,{"Content-Type":"text/html"})}
+      try{token=await rideAccess(request,env)}catch{return reply('<p><a href="/">Sleep &amp; Health</a> · Routes are disconnected. <a href="/connect-routes">Connect ride locations</a></p>',403,{"Content-Type":"text/html"})}
       if(path==="/routes")return reply(ridePage(nonce,today),200,{"Content-Type":"text/html; charset=utf-8"});
       if(request.headers.get("X-Ride")!=="1")return reply("Forbidden",403);
       const json=data=>reply(JSON.stringify(data),200,{"Content-Type":"application/json"});
       try{
-       const {id,month,page}=await request.json();
+       const payload=await request.json(),{id,month,page}=payload;
+       const {ids,sleep,forecast}=payload;
+       if(Array.isArray(ids)){
+         if(ids.length>4||ids.some(x=>typeof x!=="string"||!/^[a-zA-Z0-9_+=.~-]{1,512}$/.test(x)||x==="."||x===".."))throw Error();
+         return json({batch:await Promise.all(ids.map(async key=>{
+           try{
+             const d=await rideTrack(token,key);
+             if(!d.points)return null;
+             return d
+           }catch{return null}
+         }))})
+       }
+       if(forecast){
+         const [lat,lon]=forecast;
+         if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw Error();
+         const q=new URLSearchParams({latitude:lat.toFixed(1),longitude:lon.toFixed(1),hourly:"temperature_2m,precipitation,wind_speed_10m,wind_direction_10m",timeformat:"unixtime",forecast_days:"4"});
+         const f=await fetch("https://api.open-meteo.com/v1/forecast?"+q,{redirect:"manual",signal:AbortSignal.timeout(9500)});
+         if(!f.ok)throw Error();
+         return json({hourly:(await f.json()).hourly})
+       }
+
        if(id){
          if(typeof id!=="string"||id.length>512||!/^[a-zA-Z0-9_+=.~-]+$/.test(id)||id==="."||id==="..")throw Error();
          return json(await rideTrack(token,id))
@@ -1997,6 +2186,7 @@ export default {
        if(month&&(!/^20\d\d-(0[1-9]|1[012])$/.test(month)||month>today.slice(0,7)))throw Error();
        const start=month?month+"-01":offset(-89);
        const end=month?new Date(Date.parse(start)+32*day).toISOString().slice(0,7)+"-01":offset(1);
+       if(sleep){const d=await loadSleep(env,start,end,null,true);return json({sleep:Object.fromEntries(d.nights.map(([k,m])=>[k,[m,d.details[k].wakeTime]]))})}
        return json(await rideList(token,start,end,page))
       }catch{return json({error:"Ride data is unavailable. Try again shortly."})}
     }
