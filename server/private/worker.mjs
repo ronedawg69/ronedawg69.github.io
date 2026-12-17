@@ -231,9 +231,9 @@ async function cursorKey(env) {
   const bytes = await crypto.subtle.digest("SHA-256", enc.encode("sleep-v1:" + env.GOOGLE_CLIENT_SECRET));
   return crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["encrypt","decrypt"]);
 }
-async function seal(env, data) {
+async function seal(env, data, ttl=3600000) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const payload = enc.encode(JSON.stringify({...data, expires: Date.now()+3600000}));
+  const payload = enc.encode(JSON.stringify({...data, expires: Date.now()+ttl}));
   const cipher = await crypto.subtle.encrypt({name:"AES-GCM",iv},await cursorKey(env),payload);
   return btoa(String.fromCharCode(...iv, ...new Uint8Array(cipher)));
 }
@@ -518,8 +518,8 @@ body,nav{background:white;color:#111827}
 .exkey i.square{border-radius:1px}.chartTag{pointer-events:none}.chartTag rect{rx:4;fill-opacity:.96!important;stroke:#d1d5db;stroke-width:.65}
 #stagePlot rect{stroke:#fff;stroke-width:.7}
 #stagePlot text{pointer-events:none}
-</style></head><body><main>
-<nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="28" height="18" fill="none" stroke="#242927" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><div><a href="#overture">Overview</a><a href="#sleep">Sleep</a><a href="#signals">Activity</a><a href="#studio">Analysis</a><a href="#relations">Correlations</a><a href="#exports">CSV ↓</a></div><div id="range" class="switch" role="group" aria-label="Time period for charts"><button data-days="28">28 days</button><button data-days="90">90 days</button><button data-days="0">Full year</button></div><select id="year" aria-label="Calendar year"></select></nav>
+nav>div{flex-wrap:wrap;justify-content:center}</style></head><body><main>
+<nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="28" height="18" fill="none" stroke="#242927" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><div><a href="#overture">Overview</a><a href="#sleep">Sleep</a><a href="#signals">Activity</a><a href="/routes">Routes &amp; Weather</a><a href="#studio">Analysis</a><a href="#relations">Correlations</a><a href="#exports">CSV ↓</a></div><div id="range" class="switch" role="group" aria-label="Time period for charts"><button data-days="28">28 days</button><button data-days="90">90 days</button><button data-days="0">Full year</button></div><select id="year" aria-label="Calendar year"></select></nav>
 <section id="overture"><h1>Your fortnight</h1>
 
 </section>
@@ -1782,6 +1782,173 @@ historyLoad();
 </script></main></body></html>`;
 }
 
+// Set to the exact Cloudflare Access origin and register /route-callback on the Google web client before deployment.
+const rideHost="https://your-private-worker.example.invalid";
+const callback=rideHost+"/route-callback";
+const scopes=["activity_and_fitness","location"].map(x=>"https://www.googleapis.com/auth/googlehealth."+x+".readonly");
+function cookie(req,name){return (req.headers.get("cookie")||"").split(/; */).find(c=>c.startsWith(name+"="))?.slice(name.length+1)||""}
+function rideSecrets(env){return {GOOGLE_CLIENT_SECRET:"rides-v1:"+env.GOOGLE_CLIENT_SECRET}}
+async function routeToken(env,fields){
+ const res=await fetch("https://oauth2.googleapis.com/token",{method:"POST",redirect:"manual",signal:AbortSignal.timeout(10000),body:new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,...fields})});
+ if(!res.ok)throw Error("Authorization failed");
+ const data=await res.json();
+ if(!data.access_token||!scopes.every(x=>data.scope?.split(" ").includes(x)))throw Error("Missing permission");
+ return data
+}
+async function rideAuth(req,env,reply){
+ const u=new URL(req.url), secrets=rideSecrets(env);
+ const secure="; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=";
+ if(u.pathname==="/connect-routes"){
+ const state=crypto.randomUUID(), verifier=crypto.randomUUID()+crypto.randomUUID();
+ const digest=await crypto.subtle.digest("SHA-256",enc.encode(verifier));
+ const challenge=btoa(String.fromCharCode(...new Uint8Array(digest))).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
+ const params=new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID,redirect_uri:callback,response_type:"code",scope:scopes.join(" "),access_type:"offline",prompt:"consent select_account",state,code_challenge:challenge,code_challenge_method:"S256"});
+ return reply(null,302,{Location:"https://accounts.google.com/o/oauth2/v2/auth?"+params,"Set-Cookie":"__Host-ride-state="+await seal(secrets,{state,verifier})+secure+600})
+ }
+ try{
+ const auth=await unseal(secrets,cookie(req,"__Host-ride-state"));
+ if(!auth.state||auth.state!==u.searchParams.get("state")||!u.searchParams.get("code"))throw Error();
+ const data=await routeToken(env,{grant_type:"authorization_code",redirect_uri:callback,code:u.searchParams.get("code"),code_verifier:auth.verifier});
+ if(!data.refresh_token)throw Error();
+ const token=await seal(secrets,{refresh:data.refresh_token},180*day);
+ return reply(null,303,{Location:"/routes","Set-Cookie":"__Host-rides="+token+secure+15552000})
+ }catch{return reply(null,303,{Location:"/routes?consent=retry"})}
+}
+async function rideAccess(req,env){
+ const data=await unseal(rideSecrets(env),cookie(req,"__Host-rides"));
+ if(!data.refresh)throw Error();
+ return (await routeToken(env,{grant_type:"refresh_token",refresh_token:data.refresh})).access_token;
+}
+
+
+const exerciseRoot="https://health.googleapis.com/v4/users/me/dataTypes/exercise/dataPoints";
+async function rideList(token,start,end,page){
+ const url=new URL(exerciseRoot);
+ url.searchParams.set("filter",'exercise.interval.civil_start_time >= "'+start+'" AND exercise.interval.civil_start_time < "'+end+'"');
+ url.searchParams.set("fields","nextPageToken,dataPoints(name,exercise(exerciseType,interval(startTime,endTime),exerciseMetadata(hasGps)))");
+ url.searchParams.set("pageSize","100");
+ const rides=[];
+ for(let i=0;i<6;i++){
+  if(page)url.searchParams.set("pageToken",page);
+  const r=await fetch(url,{headers:{Authorization:"Bearer "+token},redirect:"manual",signal:AbortSignal.timeout(15000)});
+  if(!r.ok)throw Error();
+  const data=await r.json();
+  for(const p of data.dataPoints||[]){
+   const e=p.exercise;
+   if(!e||!/BIK|CYCL/.test(e.exerciseType)||/INDOOR|STATIONARY|SPIN/.test(e.exerciseType))continue;
+   const id=p.name?.split("/").pop(),start=Date.parse(e.interval?.startTime),end=Date.parse(e.interval?.endTime);
+   if(id&&Number.isFinite(start))rides.push({id,start,end,gps:!!e.exerciseMetadata?.hasGps})
+  }
+  page=data.nextPageToken;
+  if(!page)break;
+ }
+ return {rides,page}
+}
+async function rideTrack(token,id){
+ const res=await fetch(exerciseRoot+"/"+encodeURIComponent(id)+":exportExerciseTcx?alt=media",{headers:{Authorization:"Bearer "+token},redirect:"manual",signal:AbortSignal.timeout(22000)});
+ if(!res.ok)return {error:res.status===403?"Google denied this track.":"Google could not export this track ("+res.status+")."};
+ const xml=await res.text(),points=[];
+ for(const m of xml.matchAll(/<(?:\w+:)?Trackpoint\b[^>]*>([\s\S]*?)<\/(?:\w+:)?Trackpoint>/g)){
+  const a=m[1],lat=Number(/<[^<>]*?LatitudeDegrees>([^<]+)/.exec(a)?.[1]),lon=Number(/<[^<>]*?LongitudeDegrees>([^<]+)/.exec(a)?.[1]),t=Date.parse(/<(?:\w+:)?Time>([^<]+)/.exec(a)?.[1]);
+  if(Math.abs(lat)<=90&&Math.abs(lon)<=180&&(lat||lon)&&Number.isFinite(t))points.push([lat,lon,t]);
+ }
+ if(points.length<2)return {error:"No usable GPS points in this recording."};
+ let hourly=null,grid;
+ const date=t=>new Date(t).toISOString().slice(0,10);
+ try{
+  const mid=points[Math.floor(points.length/2)],a=points[0][2],b=points.at(-1)[2];
+  grid=[mid[0].toFixed(1),mid[1].toFixed(1)];
+  if(b-a>7*day)throw Error();
+  const params=new URLSearchParams({latitude:grid[0],longitude:grid[1],start_date:date(a-3600000),end_date:date(b+3600000),hourly:"temperature_2m,precipitation,wind_speed_10m,wind_direction_10m",timezone:"GMT",timeformat:"unixtime"});
+  const api=b>Date.now()-3*day?"api":"historical-forecast-api";
+  const weather=await fetch("https://"+api+".open-meteo.com/v1/forecast?"+params,{redirect:"manual",signal:AbortSignal.timeout(9500)});
+  if(weather.ok)hourly=(await weather.json()).hourly;
+ }catch{}
+ return {points,hourly}
+}
+
+function ridePage(nonce,today){
+ return String.raw`<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Routes & Weather · Cycle Signals</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:0 4vw 45px;max-width:1420px;font:15px/1.55 system-ui;color:#17212b}nav,header,.row,.controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap}nav,header,.row{justify-content:space-between}nav{padding:20px 0;border-bottom:1px solid #dde3e5}a{color:inherit;text-underline-offset:4px}nav a{text-decoration:none;font-weight:600}h1,h2{font:normal clamp(34px,4vw,56px)/1.15 Georgia;margin:0;letter-spacing:-.035em}header{margin:36px 0 20px}h2{font-size:29px;margin-bottom:8px}button,input,select{font:inherit;max-width:100%;padding:8px 13px;border:1px solid #cad2d4;border-radius:20px;background:white;color:inherit}button,select{cursor:pointer}button:hover{background:#ecf6f3}.controls{gap:10px}.controls select{min-width:200px}small,p,footer,#readout{color:#51616a}main{display:grid;grid-template-columns:1.65fr 1fr;gap:4vw;margin:22px 0}aside{padding:12px 0}figure{margin:0;min-width:0}svg{display:block;width:100%;background:#f5f8f7;border-radius:14px}#scrub{width:100%;padding:0;accent-color:#007865;margin:18px 0 6px}#stats{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #dfe5e7;margin-top:22px}#stats div{padding:12px 0;border-bottom:1px solid #dfe5e7}strong{font-size:23px;display:block;font-weight:600;letter-spacing:-.03em}#wind{font:23px/1.35 Georgia;color:#142b31}footer{border-top:1px solid #dfe5e7;padding-top:16px;font-size:13px}#msg{font-size:14px}#key{font-size:13px;margin:12px 0}i{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 5px 0 10px}i:first-child{margin-left:0}[hidden]{display:none!important}
+@media(max-width:800px){main{grid-template-columns:1fr;gap:10px}.controls{width:100%}header{margin-top:24px}.controls select{width:100%}body{font-size:14px}#key{font-size:12px}}
+</style>
+<nav><a href="/">← Cycle Signals</a><b>Routes &amp; Weather</b></nav>
+<header><h1>On the bike</h1><div class="controls"><button id="recent">Last 90 days</button><input type="month" aria-label="Choose a month" id="month" max="MONTH" min="2000-01"></div></header>
+<div class="row"><div class="controls"><select id="rides" aria-label="Choose a ride"></select><button id="prev">Earlier</button><button id="next">Later</button></div><small id="count"></small></div>
+<p role="status" id="msg">Finding rides…</p>
+<main id="detail" hidden><figure>
+<svg viewBox="0 0 660 455" role="img" aria-label="North-up GPS route with estimated wind exposure">
+<defs><pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M44 0H0V44" fill="none" stroke="#dfe8e6"/></pattern></defs>
+<rect width="660" height="455" fill="url(#grid)"/><path d="M626 59V27L620 39M626 27L632 39" fill="none" stroke="#273941" stroke-width="2"/><text x="620" y="21">N</text>
+<g id="lines" fill="none" stroke-width="4" stroke-linecap="round"></g><g id="marks"></g><circle id="dot" r="7" fill="#17212b" stroke="white" stroke-width="3"/></svg>
+<input type="range" id="scrub" min="0" value="0" aria-label="Explore the ride"><div id="readout"></div>
+<div id="key"><i style="background:#bf542b"></i>Headwind <i style="background:#657796"></i>Crosswind <i style="background:#007960"></i>Tailwind <i style="background:#adb4bc"></i>Unknown</div></figure>
+<aside><h2 id="date"></h2><small id="time"></small><div id="stats"></div><p id="wind"></p><p id="note"></p></aside></main>
+<footer>Times in London. Distance follows the recorded GPS track and skips gaps over two minutes. Weather estimates from <a href="https://open-meteo.com/" rel="noreferrer">Open-Meteo</a> use the ride midpoint rounded to 0.1° and the ride dates. No GPS trace goes to a map service. Wind estimates use the direction you rode and exclude local shelter.</footer>
+<script nonce="NONCE">
+const $=id=>document.getElementById(id),fmt=(t,opts)=>new Date(t).toLocaleString("en-GB",{timeZone:"Europe/London",...opts}),clock=t=>fmt(t,{hour:"2-digit",minute:"2-digit"}),day=t=>fmt(t,{weekday:"short",day:"numeric",month:"short"});
+let list=[],seq=0;
+async function api(body){
+ const r=await fetch("/route-data",{method:"POST",redirect:"error",headers:{"X-Ride":"1","Content-Type":"application/json"},body:JSON.stringify(body)});
+ if(r.status===403){location.reload();throw Error()}
+ const d=await r.json();if(d.error)throw Error(d.error);return d
+}
+function message(m){$("msg").textContent=m;$("msg").hidden=!m}
+async function find(){
+ const s=++seq;list=[];$("rides").replaceChildren();$("count").textContent="";$("detail").hidden=true;message("Finding rides…");
+ try{
+ let page,total=0;do{
+ const d=await api({month:$("month").value,page});if(seq!==s)return;
+ total+=d.rides.length;list.push(...d.rides.filter(x=>x.gps));page=d.page
+ }while(page)
+ list.sort((a,b)=>b.start-a.start);
+ $("count").textContent=list.length+" of "+total+" rides marked with GPS";
+ list.forEach((r,i)=>$("rides").add(new Option(day(r.start)+" · "+clock(r.start),i)));
+ if(list.length)show(0);else message("No GPS rides in this period. Choose a different month.")
+ }catch(e){if(seq===s)message("Couldn’t load rides. Try another month or reload.")}
+}
+async function show(i){
+ if(!list[i])return;
+ const s=++seq,r=list[i];$("rides").selectedIndex=i;$("prev").disabled=i===list.length-1;$("next").disabled=i===0;
+ $("detail").hidden=true;message("Loading track and weather…");
+ try{const d=await api({id:r.id});if(seq!==s)return;draw(d.points,d.hourly);message("");$("detail").hidden=false}
+ catch(e){if(seq===s)message(e.message||"Unable to load this ride.")}
+}
+function draw(p,h){
+ const n=p.length,a=p[0][2],b=p[n-1][2],rad=Math.PI/180,k=111.195,scaleLon=k*Math.cos(p[0][0]*rad);
+ const xy=p.map(([lat,lon])=>[(lon-p[0][1])*scaleLon,(p[0][0]-lat)*k]);
+ let l=0,r=0,t=0,bottom=0;for(const [x,y]of xy){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);bottom=Math.max(bottom,y)}
+ const z=Math.min(540/Math.max(.01,r-l),350/Math.max(.01,bottom-t)),screen=xy.map(([x,y])=>[+(330+(x-(l+r)/2)*z).toFixed(1),+(225+(y-(t+bottom)/2)*z).toFixed(1)]);
+ const colors=["#adb4bc","#bf542b","#657796","#007960"],names=["Wind unavailable","Headwind","Crosswind","Tailwind"];
+ const hours=new Map((h?.time||[]).map((ts,i)=>[ts*1000,i])),hour=3600000,index=ms=>hours.get(Math.round(ms/hour)*hour);
+ const dist=[0],kinds=[0],parts=[0,0,0,0];let paths="",last=-1,ref=0;
+ for(let i=1;i<n;i++){
+ const dt=p[i][2]-p[i-1][2],len=Math.hypot(xy[i][0]-xy[i-1][0],xy[i][1]-xy[i-1][1]);
+ if(dt>120000||dt<=0||len>dt/3600000*110){if(last>=0)paths+='"/>';dist.push(dist[i-1]);kinds.push(0);last=-1;ref=i;continue}
+ dist.push(dist[i-1]+len);
+ while(ref<i-1&&dist[i]-dist[ref+1]>.045)ref++;
+ const dx=xy[i][0]-xy[ref][0],dy=xy[i][1]-xy[ref][1],j=index(p[i][2]),dir=h?.wind_direction_10m[j],speed=h?.wind_speed_10m[j];
+ const c=Math.cos(Math.atan2(dx,-dy)-dir*rad),kind=dir==null||speed==null||speed<1||!len?0:c>.5?1:c<-.5?3:2;
+ kinds.push(kind);parts[kind]+=len;
+ if(kind!==last)paths+=(last>=0?'"/>':'')+'<path stroke="'+colors[kind]+'" d="M'+screen[i-1]+'L';else paths+=' ';
+ paths+=screen[i];last=kind;
+
+ }
+ $("lines").innerHTML=paths+(last>=0?'"/>':'');
+ const km=dist[n-1],mins=Math.round((b-a)/60000),bar=10**Math.floor(Math.log10(145/z));
+ $("marks").innerHTML='<path d="M28 425h'+(bar*z)+'" stroke="#24303d" stroke-width="3"/><text x="28" y="415">'+(bar>=1?bar+" km":Math.round(bar*1000)+" m")+'</text>'+[0,n-1].map((i,j)=>'<circle cx="'+screen[i][0]+'" cy="'+screen[i][1]+'" r="6" fill="'+(j?"#192632":"white")+'" stroke="#192632" stroke-width="2"/>').join("");
+ $("date").textContent=fmt(a,{weekday:"long",day:"numeric",month:"long"});$("time").textContent=clock(a)+" – "+clock(b)+" · "+mins+" min";
+ const mid=index((a+b)/2),temp=h?.temperature_2m[mid],ws=h?.wind_speed_10m[mid],wd=h?.wind_direction_10m[mid],compass=["N","NE","E","SE","S","SW","W","NW"];
+ let rain=0;for(let u=Math.floor(a/hour)*hour;u<b;u+=hour){const mm=h?.precipitation[hours.get(u+hour)];if(mm==null){rain=null;break}rain+=mm*(Math.min(b,u+hour)-Math.max(a,u))/hour}
+ $("stats").innerHTML=[["GPS distance",km.toFixed(1)+" km"],["Elapsed speed",b>a?(km*3600000/(b-a)).toFixed(1)+" km/h":"—"],["Mid-ride temp",temp==null?"—":temp.toFixed(1)+"°C"],["Est. precipitation",rain==null?"—":rain.toFixed(1)+" mm"],["Wind from",wd==null?"—":compass[Math.round(wd/45)%8]],["Wind speed",ws==null?"—":Math.round(ws)+" km/h"]].map(([label,v])=>"<div><small>"+label+"</small><strong>"+v+"</strong></div>").join("");
+ $("wind").textContent=km>parts[0]?"You rode into the wind for "+parts[1].toFixed(1)+" km and with it for "+parts[3].toFixed(1)+" km.":"Wind direction unavailable for this ride.";
+ $("note").textContent=h?"Drag the slider to follow the route. Precipitation assumes a steady rate within each hour.":"Weather unavailable for this recording. You can still explore the route.";
+ const slider=$("scrub");slider.max=n-1;slider.value=0;
+ slider.oninput=()=>{const i=+slider.value;$("dot").setAttribute("cx",screen[i][0]);$("dot").setAttribute("cy",screen[i][1]);$("readout").textContent=clock(p[i][2])+" · "+dist[i].toFixed(2)+" km · "+(i?names[kinds[i]]:"Start")};slider.oninput()
+}
+$("recent").onclick=()=>{$("month").value="";find()};$("month").onchange=find;$("rides").onchange=()=>show($("rides").selectedIndex);$("prev").onclick=()=>show($("rides").selectedIndex+1);$("next").onclick=()=>show($("rides").selectedIndex-1);find()</script></html>`.replace("NONCE",nonce).replace("MONTH",today.slice(0,7))
+}
 export default {
   async fetch(request, env, ctx) {
     const nonce = crypto.randomUUID();
@@ -1793,8 +1960,8 @@ export default {
     };
     const reply = (body, status, extra = {}) => new Response(body, {status, headers: {...headers, ...extra}});
     const path = new URL(request.url).pathname;
-    if (!["/", "/history", "/signals"].includes(path)) return reply("Not found", 404);
-    const more = path !== "/";
+    if (!["/", "/history", "/signals", "/connect-routes", "/route-callback", "/routes", "/route-data"].includes(path)) return reply("Not found", 404);
+    const more = ["/history","/signals","/route-data"].includes(path);
     const method = more ? "POST" : "GET";
     if (request.method !== method) return reply("Method not allowed", 405, {Allow: method});
 
@@ -1812,6 +1979,27 @@ export default {
 
     const today = londonDate.format(new Date());
     const offset = n => new Date(Date.parse(today) + n * day).toISOString().slice(0,10);
+    if(path.startsWith("/route")||path==="/connect-routes"){
+      if(new URL(request.url).origin!==rideHost)return reply("Not found",404);
+      if(path==="/connect-routes"||path==="/route-callback")return rideAuth(request,env,reply);
+      let token;
+      try{token=await rideAccess(request,env)}catch{return reply('<p>Routes are disconnected. <a href="/connect-routes">Connect ride locations</a></p>',403,{"Content-Type":"text/html"})}
+      if(path==="/routes")return reply(ridePage(nonce,today),200,{"Content-Type":"text/html; charset=utf-8"});
+      if(request.headers.get("X-Ride")!=="1")return reply("Forbidden",403);
+      const json=data=>reply(JSON.stringify(data),200,{"Content-Type":"application/json"});
+      try{
+       const {id,month,page}=await request.json();
+       if(id){
+         if(typeof id!=="string"||id.length>512||!/^[a-zA-Z0-9_+=.~-]+$/.test(id)||id==="."||id==="..")throw Error();
+         return json(await rideTrack(token,id))
+       }
+       if(page&&(typeof page!=="string"||page.length>12000))throw Error();
+       if(month&&(!/^20\d\d-(0[1-9]|1[012])$/.test(month)||month>today.slice(0,7)))throw Error();
+       const start=month?month+"-01":offset(-89);
+       const end=month?new Date(Date.parse(start)+32*day).toISOString().slice(0,7)+"-01":offset(1);
+       return json(await rideList(token,start,end,page))
+      }catch{return json({error:"Ride data is unavailable. Try again shortly."})}
+    }
     if(path==="/signals"){
       if(request.headers.get("X-Sleep-History")!=="1")return reply("Forbidden",403);
       let start,end,group;
