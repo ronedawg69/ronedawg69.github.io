@@ -1871,28 +1871,25 @@ function ridePage(nonce,today){return String.raw`<!doctype html><html lang="en">
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:0 4vw 45px;max-width:1420px;font:15px/1.55 system-ui;color:#17212b}nav,header,.row,.controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap}nav,header,.row{justify-content:space-between}nav{padding:20px 0;border-bottom:1px solid #dde3e5}a{color:inherit;text-underline-offset:4px}nav a{text-decoration:none;font-weight:600}h1,h2{font:normal clamp(34px,4vw,56px)/1.15 Georgia;margin:0;letter-spacing:-.035em}header{margin:36px 0 20px}h2{font-size:29px;margin-bottom:8px}button,input,select{font:inherit;max-width:100%;padding:8px 13px;border:1px solid #cad2d4;border-radius:20px;background:white;color:inherit}button,select{cursor:pointer}button:hover{background:#ecf6f3}.controls{gap:10px}.controls select{min-width:200px}small,p,footer,#readout{color:#51616a}main{display:grid;grid-template-columns:1.65fr 1fr;gap:4vw;margin:22px 0}aside{padding:12px 0}figure{margin:0;min-width:0}svg{display:block;width:100%;background:#f5f8f7;border-radius:14px}#scrub{width:100%;padding:0;accent-color:#007865;margin:18px 0 6px}#stats{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #dfe5e7;margin-top:22px}#stats div{padding:12px 0;border-bottom:1px solid #dfe5e7}strong{font-size:23px;display:block;font-weight:600;letter-spacing:-.03em}#wind{font:23px/1.35 Georgia;color:#142b31}footer{border-top:1px solid #dfe5e7;padding-top:16px;font-size:13px}#msg{font-size:14px}#key{font-size:13px;margin:12px 0}i{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 5px 0 10px}i:first-child{margin-left:0}[hidden]{display:none!important}
 @media(max-width:800px){main{grid-template-columns:1fr;gap:10px}.controls{width:100%}header{margin-top:24px}.controls select{width:100%}body{font-size:14px}#key{font-size:12px}}
-.csTabs{display:flex;justify-content:center;gap:3px;align-items:center;width:max-content;max-width:100%;margin:16px auto 8px;padding:4px;border:1px solid #d8dedf;background:#f4f6f6;border-radius:32px}.csTabs a{display:block;text-decoration:none;font:600 clamp(12px,1.35vw,15px)/1.4 system-ui;padding:10px clamp(10px,2vw,24px);border-radius:30px;color:#273133!important}.csTabs a[aria-current]{background:#142327;color:white!important}.subnav{display:flex;gap:18px;flex-wrap:wrap;border-bottom:1px solid #dbe2e4;margin:0 0 18px}.subnav button{border:none;border-radius:0;padding:10px 0;border-bottom:3px solid transparent;color:#53606a}.subnav [aria-pressed=true]{color:#11252c;border-color:#007865;font-weight:650}.duo{display:grid;grid-template-columns:1.3fr 1fr;gap:4vw;margin:22px 0}#conditions .duo{grid-template-columns:1fr 1fr}canvas{width:100%;display:block;border-radius:12px;touch-action:pan-y}.ramp{flex:1;height:9px;background:linear-gradient(90deg,#bce9dc,#007963,#063630)}#lab{margin-bottom:26px}#lab section{margin-top:28px}#grouping{margin:18px 0}#progress{font-size:14px;color:#50616a}#group{max-width:100%}#lab strong{font:36px/1.3 Georgia}#lab small{display:block}#lab h3{font-size:17px}.matrix{display:grid;grid-template-columns:1.15fr repeat(3,1fr);gap:4px;align-items:stretch}.matrix>*{padding:10px 2px;text-align:center;align-content:center;font-size:13px}.matrix button{border:0;border-radius:6px;min-height:74px;font-weight:650}.matrix button small{color:inherit;font-weight:400}.matrix button:hover{outline:2px solid #162636}.matrix span:first-child{text-align:left}#examples button{margin:3px;font-size:13px}#prediction{padding:26px;background:#eef6f3;border-radius:14px}#prediction strong{font-size:48px}#lab details{border-top:1px solid #dbe2e4;padding:15px 0}summary{cursor:pointer}#rest{width:115px} @media(max-width:800px){.duo,#conditions .duo{grid-template-columns:1fr}.subnav{gap:4px 14px;font-size:14px}.matrix>*{font-size:12px}}header button[aria-pressed=true]{background:#15262c;color:white}#progress{padding:6px 0}#views button[aria-pressed=true]{background:none}</style>
+.csTabs{display:flex;justify-content:center;gap:3px;align-items:center;width:max-content;max-width:100%;margin:16px auto 8px;padding:4px;border:1px solid #d8dedf;background:#f4f6f6;border-radius:32px}.csTabs a{display:block;text-decoration:none;font:600 clamp(12px,1.35vw,15px)/1.4 system-ui;padding:10px clamp(10px,2vw,24px);border-radius:30px;color:#273133!important}.csTabs a[aria-current]{background:#142327;color:white!important}.subnav{display:flex;gap:18px;flex-wrap:wrap;border-bottom:1px solid #dbe2e4;margin:0 0 18px}.subnav button{border:none;border-radius:0;padding:10px 0;border-bottom:3px solid transparent;color:#53606a}.subnav [aria-pressed=true]{color:#11252c;border-color:#007865;font-weight:650}.duo{display:grid;grid-template-columns:1.3fr 1fr;gap:4vw;margin:22px 0}#conditions .duo{grid-template-columns:1fr 1fr}canvas{width:100%;display:block;border-radius:12px;touch-action:pan-y}.ramp{flex:1;height:9px;background:linear-gradient(90deg,#bce9dc,#007963,#063630)}#lab{margin-bottom:26px}#lab section{margin-top:28px}#grouping{margin:18px 0}#progress{font-size:14px;color:#50616a}#group{max-width:100%}#lab strong{font:36px/1.3 Georgia}#lab small{display:block}#lab h3{font-size:17px}.matrix{display:grid;grid-template-columns:1.15fr repeat(3,1fr);gap:4px;align-items:stretch}.matrix>*{padding:10px 2px;text-align:center;align-content:center;font-size:13px}.matrix button{border:0;border-radius:6px;min-height:74px;font-weight:650}.matrix button small{color:inherit;font-weight:400}.matrix button:hover{outline:2px solid #162636}.matrix span:first-child{text-align:left}#examples button{margin:3px;font-size:13px}#prediction{padding:26px;background:#eef6f3;border-radius:14px}#prediction strong{font-size:48px}#lab details{border-top:1px solid #dbe2e4;padding:15px 0}summary{cursor:pointer}#rest{width:115px} @media(max-width:800px){.duo,#conditions .duo{grid-template-columns:1fr}.subnav{gap:4px 14px;font-size:14px}.matrix>*{font-size:12px}}header button[aria-pressed=true]{background:#15262c;color:white}#progress{padding:6px 0}#views button[aria-pressed=true]{background:none}.street{position:relative;isolation:isolate;overflow:hidden;width:100%;height:clamp(350px,52vh,620px);border-radius:15px;background:#eaf0ef;box-shadow:0 0 0 1px #17212b18}.street canvas,.street .tiles{width:100%;height:100%;position:absolute;inset:0}.street canvas{cursor:grab;touch-action:none;outline-offset:-4px}.tiles{filter:saturate(.58) brightness(1.035);opacity:.86;pointer-events:none}.tiles img{position:absolute;width:256px;height:256px;max-width:none}.mapKeys,.scale,.credit,.notice{position:absolute;background:#ffffffeb;color:#142927}.mapKeys{left:12px;top:12px;border-radius:9px;display:grid;box-shadow:0 1px 7px #10293330}.mapKeys button{border:0;border-radius:9px;padding:5px 9px;font:600 21px system-ui;background:transparent}.mapKeys button:hover{background:#e0eee9}.mapKeys .fit{font-size:13px;padding:10px 6px}.scale,.credit,.notice{font:11px/1.5 system-ui;padding:2px 4px}.credit{bottom:0;right:0}.scale{bottom:8px;left:10px;border-bottom:2px solid;text-align:center;white-space:nowrap}.notice{top:12px;right:12px}.level{position:absolute;clip-path:inset(100%)}#map .duo{grid-template-columns:minmax(0,2fr) minmax(225px,1fr)}@media(max-width:800px){#map .duo{grid-template-columns:1fr}.street{height:420px;max-height:65vh}}</style>
 <div class="csTabs" role="navigation" aria-label="Cycle Signals dashboards"><a href="/">Sleep &amp; Health</a><a href="/routes" aria-current="page">Routes &amp; Weather</a></div>
 <header><h1>On the bike</h1><div class="controls"><button id="recent" aria-pressed="true">Last 90 days</button><button id="long" aria-pressed="false">Since May 2026</button><input type="month" aria-label="Choose a month" id="month" max="MONTH" min="2000-01"></div></header>
 <div class="subnav" id="views"><button data-view="ride" aria-pressed="true">Single ride</button><button data-view="map">Route heatmap</button><button data-view="conditions">Weather &amp; sleep</button><button data-view="plan">Ride planner</button></div>
 <div id="lab" hidden>
 <div class="row"><span id="progress" role="status"></span><button id="retry" hidden>Retry missing rides</button></div>
 <div id="grouping" class="controls"><label for="group">Compare rides</label><select id="group"></select></div>
-<section id="map" hidden><div class="duo"><figure><canvas id="atlas" width="1440" height="960" aria-label="North-up map of ride frequency" role="img"></canvas><div class="row"><small>Fewer rides</small><span class="ramp"></span><small>More rides</small></div><p id="hover">Move over a route to see how many rides crossed that area.</p></figure><aside><h2>Where you ride most</h2><div id="freq"></div><p>Each ride counts once per square, even at a long red light. Select a route above to zoom in. North is up.</p><label>Grid size <select id="cell"><option value="80">80 m</option><option value="160" selected>160 m</option><option value="320">320 m</option></select></label></aside></div></section>
+<section id="map" hidden><div class="duo"><figure><div class="street"><div class="tiles" aria-hidden="true"></div><canvas id="atlas" role="img" tabindex="0" aria-label="Frequency of cycling routes on a street map. Drag or use arrow keys to pan. Plus and minus zoom."></canvas><div class="mapKeys"><button class="plus" aria-label="Zoom in">+</button><button class="minus" aria-label="Zoom out">−</button><button class="fit" aria-label="Fit to rides">Fit</button></div><span class="scale"></span><span class="level" aria-live="polite"></span><span class="notice" hidden>Some streets unavailable</span><a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></div><div class="row"><small>Fewer rides</small><span class="ramp"></span><small>More rides</small></div><p id="hover">Move over a route to see how many rides crossed that area.</p></figure><aside><h2>Where you ride most</h2><div id="freq"></div><p>Each ride counts once per square, even at a long red light. Select a route above to zoom in. North is up.</p><label>Grid size <select id="cell"><option value="80">80 m</option><option value="160" selected>160 m</option><option value="320">320 m</option></select></label></aside></div></section>
 <section id="conditions" hidden><h2>What changes your ride time?</h2><p id="compare"></p><div class="duo"><div><h3>Wind and precipitation</h3><div id="weatherGrid"></div></div><div><h3>Sleep and temperature</h3><div id="sleepGrid"></div></div></div><p>Each cell shows the median difference from that route’s usual time and the number of rides. Teal is quicker, orange is slower. A dash means no observations. Select a cell to see its rides.</p><div id="examples"></div><p id="coverage"></p></section>
 <section id="plan" hidden><div class="duo"><div><h2>When should I leave?</h2><p id="planInfo"></p><label>Departure in London <select id="departure"></select></label><p><label>Sleep before the ride (hours) <input id="rest" type="number" min="0" max="16" step=".25" placeholder="Unknown"></label></p><p id="forecast"></p></div><div id="prediction"></div></div></section>
 <details><summary>How the comparisons work</summary><p>Routes are grouped in the same direction using nearby starts and finishes, similar distances and three points along the track. Rides shorter than 1 km and incomplete tracks stay on the map only. Ride time includes stops between the first and last GPS points. Comparisons use routes with at least three rides. Sleep comes from the main sleep ending before the ride on the same London date. Missing sleep stays unknown.</p><p>Wind is the component along your start-to-finish direction at mid-ride. Below −3 km/h is a tailwind, above 3 km/h is a headwind. Wet means at least 0.1 mm estimated during the ride. These are associations. Traffic, effort and stops can change the result.</p><p>The planner compares a route median with a regularised linear model using wind, precipitation, temperature and sleep. It tests each ride against earlier rides only, starting after eight complete examples. It uses the model only if it wins on at least five test cases in aggregate and all inputs are available. Historical tests use estimated past weather, so live forecast errors can add uncertainty.</p></details>
 </div><div id="single"><div class="row"><div class="controls"><select id="rides" aria-label="Choose a ride"></select><button id="prev">Earlier</button><button id="next">Later</button></div><small id="count"></small></div>
 <p role="status" id="msg">Finding rides…</p>
 <main id="detail" hidden><figure>
-<svg viewBox="0 0 660 455" role="img" aria-label="North-up GPS route with estimated wind exposure">
-<defs><pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M44 0H0V44" fill="none" stroke="#dfe8e6"/></pattern></defs>
-<rect width="660" height="455" fill="url(#grid)"/><path d="M626 59V27L620 39M626 27L632 39" fill="none" stroke="#273941" stroke-width="2"/><text x="620" y="21">N</text>
-<g id="lines" fill="none" stroke-width="4" stroke-linecap="round"></g><g id="marks"></g><circle id="dot" r="7" fill="#17212b" stroke="white" stroke-width="3"/></svg>
+<div class="street"><div class="tiles" aria-hidden="true"></div><canvas id="journey" role="img" tabindex="0" aria-label="Cycling route and wind direction on a street map. Drag or use arrow keys to pan. Plus and minus zoom."></canvas><div class="mapKeys"><button class="plus" aria-label="Zoom in">+</button><button class="minus" aria-label="Zoom out">−</button><button class="fit" aria-label="Fit to rides">Fit</button></div><span class="scale"></span><span class="level" aria-live="polite"></span><span class="notice" hidden>Some streets unavailable</span><a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></div>
 <input type="range" id="scrub" min="0" value="0" aria-label="Explore the ride"><div id="readout"></div>
 <div id="key"><i style="background:#bf542b"></i>Headwind <i style="background:#657796"></i>Crosswind <i style="background:#007960"></i>Tailwind <i style="background:#adb4bc"></i>Unknown</div></figure>
 <aside><h2 id="date"></h2><small id="time"></small><div id="stats"></div><p id="wind"></p><p id="note"></p></aside></main>
-</div><footer>Times in London. Distance follows the recorded GPS track and skips gaps over two minutes. Weather estimates from <a href="https://open-meteo.com/" rel="noreferrer">Open-Meteo</a> use the ride midpoint rounded to 0.1° and the ride dates. No GPS trace goes to a map service. Wind estimates use the direction you rode and exclude local shelter.</footer>
+</div><footer>Times in London. Distance follows the recorded GPS track and skips gaps over two minutes. Weather estimates from <a href="https://open-meteo.com/" rel="noreferrer">Open-Meteo</a> use the ride midpoint rounded to 0.1° and the ride dates. OpenStreetMap receives tile requests for the visible area. Your GPS trace is drawn in this browser. Wind estimates use the direction you rode and exclude local shelter.</footer>
 <script nonce="NONCE">
 const $=id=>document.getElementById(id),fmt=(t,opts)=>new Date(t).toLocaleString("en-GB",{timeZone:"Europe/London",...opts}),clock=t=>fmt(t,{hour:"2-digit",minute:"2-digit"}),day=t=>fmt(t,{weekday:"short",day:"numeric",month:"short"});
 let list=[],seq=0;
@@ -1977,8 +1974,85 @@ function renderLab(){
  if(view==="map")atlas(g?.rides||rows);if(view==="conditions")conditions(g?.rides||opts.flatMap(x=>x.rides));if(view==="plan")planner(g)
 }
 $("cell").onchange=renderLab;
+// The route, heat cells and map tiles share one Web Mercator viewport.
+function mercator([lat,lon]){
+ return [(lon+180)/360,(1-Math.asinh(Math.tan(Math.max(-85.0511,Math.min(85.0511,lat))*Math.PI/180))/Math.PI)/2]
+}
+function streetMap(id,coords,paint,hover){
+ const canvas=$(id),box=canvas.parentElement,ctx=canvas.getContext("2d"),tiles=box.querySelector(".tiles"),badge=box.querySelector(".notice");
+ if(canvas.dispose)canvas.dispose();
+ let X=0,Y=0,z=12,w=0,h=0,frame,delay,drag,first=true,alive=true;
+ let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
+ for(const p of coords){const [x,y]=mercator(p);l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}
+ const scale=()=>256*2**z;
+ function fit(){
+  X=(l+r)/2;Y=(t+b)/2;
+  z=Math.max(1,Math.min(17,Math.floor(Math.log2(Math.min((w-65)/Math.max(1e-9,r-l),(h-80)/Math.max(1e-9,b-t))/256))));
+  render()
+ }
+ const project=p=>{const [x,y]=mercator(p);return [(x-X)*scale()+w/2,(y-Y)*scale()+h/2]};
+ function fillTiles(){
+  if(!alive||!box.clientWidth)return;
+  const count=2**z,x0=X*scale()-w/2,y0=Y*scale()-h/2,keep=new Set();
+  const existing=new Map([...tiles.children].map(im=>[im.dataset.key,im]));
+  badge.hidden=true;
+  for(let x=Math.floor(x0/256);x<(x0+w)/256;x++)for(let y=Math.max(0,Math.floor(y0/256));y<Math.min(count,(y0+h)/256);y++){
+   const key=z+"/"+x+"/"+y;keep.add(key);
+   let im=existing.get(key);
+   if(!im){
+    im=new Image();im.alt="";im.draggable=false;im.referrerPolicy="origin";im.dataset.key=key;
+    im.onerror=()=>{if(im.isConnected){im.style.visibility="hidden";badge.hidden=false}};
+    im.src="https://tile.openstreetmap.org/"+z+"/"+((x%count+count)%count)+"/"+y+".png";
+    tiles.append(im)
+   }
+   if(im.style.visibility==="hidden")badge.hidden=false;
+   im.style.left=(x*256-x0)+"px";im.style.top=(y*256-y0)+"px"
+  }
+  for(const [key,im] of existing)if(!keep.has(key))im.remove();
+ }
+ function redraw(){
+  ctx.clearRect(0,0,w,h);paint(ctx,project);
+ }
+ function render(){
+  const left=X*scale()-w/2,top=Y*scale()-h/2;
+  for(const im of tiles.children){
+   const [level,x,y]=im.dataset.key.split("/").map(Number),f=2**(z-level);
+   im.style.left=(x*256*f-left)+"px";im.style.top=(y*256*f-top)+"px";im.style.width=im.style.height=(256*f+.25)+"px"
+  }
+  redraw();clearTimeout(delay);delay=setTimeout(fillTiles,100);
+  box.querySelector(".level").textContent="Zoom "+z;
+  const m=40075016.69/Math.cosh(Math.PI*(1-2*Y))/scale(),unit=10**Math.floor(Math.log10(90*m)),len=[5,2,1].find(v=>v*unit<=90*m)*unit;
+  const bar=box.querySelector(".scale");bar.style.width=len/m+"px";bar.textContent=len>=1000?len/1000+" km":len+" m"
+ }
+ function resize(){
+  if(!box.clientWidth||!alive)return;
+  w=box.clientWidth;h=box.clientHeight;const ratio=Math.min(2,devicePixelRatio||1);
+  canvas.width=w*ratio;canvas.height=h*ratio;ctx.setTransform(ratio,0,0,ratio,0,0);
+  if(first){first=false;fit()}else render()
+ }
+ function zoom(d,x=w/2,y=h/2){
+  const old=scale();z=Math.max(1,Math.min(19,z+d));X+=(x-w/2)*(1/old-1/scale());Y+=(y-h/2)*(1/old-1/scale());render()
+ }
+ box.querySelector(".plus").onclick=()=>zoom(1);box.querySelector(".minus").onclick=()=>zoom(-1);box.querySelector(".fit").onclick=fit;
+ canvas.ondblclick=e=>zoom(1,e.offsetX,e.offsetY);
+ canvas.onpointerdown=e=>{if(!e.isPrimary)return;canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,X,Y];canvas.style.cursor="grabbing"};
+ canvas.onpointermove=e=>{
+  if(drag&&e.isPrimary){X=drag[2]-(e.clientX-drag[0])/scale();Y=Math.max(0,Math.min(1,drag[3]-(e.clientY-drag[1])/scale()));cancelAnimationFrame(frame);frame=requestAnimationFrame(render)}
+  if(hover){
+   const x=X+(e.offsetX-w/2)/scale(),y=Y+(e.offsetY-h/2)/scale();
+   hover(Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI,x*360-180)
+  }
+ };
+ canvas.onlostpointercapture=()=>{drag=null;canvas.style.cursor="grab"};
+ canvas.onkeydown=e=>{const move={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(move){e.preventDefault();X+=move[0]*90/scale();Y+=move[1]*90/scale();render()}else if(e.key==="+"||e.key==="=")zoom(1);else if(e.key==="-")zoom(-1);else if(e.key==="Home")fit()};
+ const observer=new ResizeObserver(resize);observer.observe(box);
+ canvas.dispose=()=>{alive=false;observer.disconnect();cancelAnimationFrame(frame);clearTimeout(delay)};resize();
+ return p=>{const [x,y]=project(p);if(w&&(x<15||x>w-15||y<15||y>h-15)){[X,Y]=mercator(p);render()}else redraw()}
+}
+
 function atlas(data){
- const c=$("atlas"),ctx=c.getContext("2d"),size=+$("cell").value,base=data[0].points[0],cells=new Map();
+ const size=+$("cell").value,base=data[0].points[0],cells=new Map();
  let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
  for(const row of data){
   const seen=new Set();
@@ -1987,15 +2061,22 @@ function atlas(data){
    if(seen.has(key))continue;seen.add(key);cells.set(key,(cells.get(key)||0)+1);l=Math.min(x,l);r=Math.max(x,r);t=Math.min(t,y);b=Math.max(y,b)
   }
  }
- const z=Math.min(1330/(r-l+1),835/(b-t+1)),ox=720-z*(r+l+1)/2,oy=480-z*(b+t+1)/2,max=Math.max(...cells.values());
- ctx.fillStyle="#f2f6f6";ctx.fillRect(0,0,1440,960);
- for(const [key,n] of cells){
-  const [x,y]=key.split(",").map(Number),v=Math.sqrt(n/max);ctx.fillStyle="hsl(169 70% "+(86-73*v)+"%)";ctx.fillRect(ox+x*z,oy+y*z,Math.max(2,z-.8),Math.max(2,z-.8))
- }
- ctx.fillStyle="#203637";ctx.font="28px system-ui";ctx.fillText("↑ N",1340,48);const bar=10**Math.floor(Math.log10(280*size/z));ctx.fillRect(40,920,z*bar/size,4);ctx.fillText(bar>=1000?bar/1000+" km":bar+" m",40,906);
+ const max=Math.max(...cells.values()),dy=size/111195,dx=dy/Math.cos(base[0]*Math.PI/180);
+ const coord=(x,y)=>[base[0]-y*dy,base[1]+x*dx];
+ const squares=[...cells].map(([key,n])=>{const [x,y]=key.split(",").map(Number);return [coord(x,y),coord(x+1,y+1),n]});
+ streetMap("atlas",[coord(l,t),coord(r+1,b+1)],(pen,project)=>{
+  for(const [a,b,n] of squares){
+   const [x,y]=project(a),[u,v]=project(b),q=Math.sqrt(n/max);
+   pen.fillStyle="hsla(168,89%,"+(48-35*q)+"%,"+(.38+.46*q)+")";
+   pen.fillRect(x,y,Math.max(1.6,u-x),Math.max(1.6,v-y))
+  }
+ },(lat,lon)=>{
+  const n=cells.get(Math.floor((lon-base[1])/dx)+","+Math.floor((base[0]-lat)/dy))||0;
+  $("hover").textContent=n+" of "+data.length+" rides passed through this square."
+ });
  $("freq").innerHTML="<strong>"+data.length+" rides</strong><p>Your busiest "+size+" m square appears on "+max+" rides ("+Math.round(max/data.length*100)+"%).</p>";
  $("hover").textContent="Move over a square to see its ride count.";
- c.onpointermove=e=>{const q=c.getBoundingClientRect(),x=Math.floor(((e.clientX-q.left)*1440/q.width-ox)/z),y=Math.floor(((e.clientY-q.top)*960/q.height-oy)/z);$("hover").textContent=(cells.get(x+","+y)||0)+" of "+data.length+" rides passed through this square."}
+
 }
 function conditions(data){
  $("examples").replaceChildren();
@@ -2085,26 +2166,40 @@ async function show(i){
 function draw(p,h){
  const n=p.length,a=p[0][2],b=p[n-1][2],rad=Math.PI/180,k=111.195,scaleLon=k*Math.cos(p[0][0]*rad);
  const xy=p.map(([lat,lon])=>[(lon-p[0][1])*scaleLon,(p[0][0]-lat)*k]);
- let l=0,r=0,t=0,bottom=0;for(const [x,y]of xy){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);bottom=Math.max(bottom,y)}
- const z=Math.min(540/Math.max(.01,r-l),350/Math.max(.01,bottom-t)),screen=xy.map(([x,y])=>[+(330+(x-(l+r)/2)*z).toFixed(1),+(225+(y-(t+bottom)/2)*z).toFixed(1)]);
  const colors=["#adb4bc","#bf542b","#657796","#007960"],names=["Wind unavailable","Headwind","Crosswind","Tailwind"];
  const hours=new Map((h?.time||[]).map((ts,i)=>[ts*1000,i])),hour=3600000,index=ms=>hours.get(Math.round(ms/hour)*hour);
- const dist=[0],kinds=[0],parts=[0,0,0,0];let paths="",last=-1,ref=0;
+ const dist=[0],kinds=[0],parts=[0,0,0,0];let ref=0;
  for(let i=1;i<n;i++){
  const dt=p[i][2]-p[i-1][2],len=Math.hypot(xy[i][0]-xy[i-1][0],xy[i][1]-xy[i-1][1]);
- if(dt>120000||dt<=0||len>dt/3600000*110){if(last>=0)paths+='"/>';dist.push(dist[i-1]);kinds.push(0);last=-1;ref=i;continue}
+ if(dt>120000||dt<=0||len>dt/3600000*110){dist.push(dist[i-1]);kinds.push(0);ref=i;continue}
  dist.push(dist[i-1]+len);
  while(ref<i-1&&dist[i]-dist[ref+1]>.045)ref++;
  const dx=xy[i][0]-xy[ref][0],dy=xy[i][1]-xy[ref][1],j=index(p[i][2]),dir=h?.wind_direction_10m[j],speed=h?.wind_speed_10m[j];
  const c=Math.cos(Math.atan2(dx,-dy)-dir*rad),kind=dir==null||speed==null||speed<1||!len?0:c>.5?1:c<-.5?3:2;
  kinds.push(kind);parts[kind]+=len;
- if(kind!==last)paths+=(last>=0?'"/>':'')+'<path stroke="'+colors[kind]+'" d="M'+screen[i-1]+'L';else paths+=' ';
- paths+=screen[i];last=kind;
-
  }
- $("lines").innerHTML=paths+(last>=0?'"/>':'');
- const km=dist[n-1],mins=Math.round((b-a)/60000),bar=10**Math.floor(Math.log10(145/z));
- $("marks").innerHTML='<path d="M28 425h'+(bar*z)+'" stroke="#24303d" stroke-width="3"/><text x="28" y="415">'+(bar>=1?bar+" km":Math.round(bar*1000)+" m")+'</text>'+[0,n-1].map((i,j)=>'<circle cx="'+screen[i][0]+'" cy="'+screen[i][1]+'" r="6" fill="'+(j?"#192632":"white")+'" stroke="#192632" stroke-width="2"/>').join("");
+ let selected=0;
+ const follow=streetMap("journey",p,(pen,project)=>{
+  const pixels=p.map(project);
+  pen.lineCap="round";pen.lineJoin="round";
+  for(const halo of [true,false]){
+   let previous=-1;
+   for(let i=1;i<n;i++){
+    if(dist[i]===dist[i-1]){if(previous!==-1)pen.stroke();previous=-1;continue}
+    const kind=halo?0:kinds[i];
+    if(kind!==previous){
+     if(previous!==-1)pen.stroke();
+     pen.beginPath();pen.moveTo(...pixels[i-1]);pen.lineWidth=halo?7:4;pen.strokeStyle=halo?"white":colors[kind];previous=kind
+    }
+    pen.lineTo(...pixels[i])
+   }
+   if(previous!==-1)pen.stroke()
+  }
+  for(const i of [0,n-1,selected]){
+   pen.beginPath();pen.arc(...pixels[i],i===selected?6:4.5,0,2*Math.PI);pen.fillStyle=i===0&&selected!==0?"white":"#13263f";pen.fill();pen.lineWidth=2.5;pen.strokeStyle=i===0&&selected!==0?"#13263f":"white";pen.stroke()
+  }
+ });
+ const km=dist[n-1],mins=Math.round((b-a)/60000);
  $("date").textContent=fmt(a,{weekday:"long",day:"numeric",month:"long"});$("time").textContent=clock(a)+" – "+clock(b)+" · "+mins+" min";
  const mid=index((a+b)/2),temp=h?.temperature_2m[mid],ws=h?.wind_speed_10m[mid],wd=h?.wind_direction_10m[mid],compass=["N","NE","E","SE","S","SW","W","NW"];
  let rain=0;for(let u=Math.floor(a/hour)*hour;u<b;u+=hour){const mm=h?.precipitation[hours.get(u+hour)];if(mm==null){rain=null;break}rain+=mm*(Math.min(b,u+hour)-Math.max(a,u))/hour}
@@ -2112,7 +2207,7 @@ function draw(p,h){
  $("wind").textContent=km>parts[0]?"You rode into the wind for "+parts[1].toFixed(1)+" km and with it for "+parts[3].toFixed(1)+" km.":"Wind direction unavailable for this ride.";
  $("note").textContent=h?"Drag the slider to follow the route. Precipitation assumes a steady rate within each hour.":"Weather unavailable for this recording. You can still explore the route.";
  const slider=$("scrub");slider.max=n-1;slider.value=0;
- slider.oninput=()=>{const i=+slider.value;$("dot").setAttribute("cx",screen[i][0]);$("dot").setAttribute("cy",screen[i][1]);$("readout").textContent=clock(p[i][2])+" · "+dist[i].toFixed(2)+" km · "+(i?names[kinds[i]]:"Start")};slider.oninput()
+ slider.oninput=()=>{const i=+slider.value;selected=i;follow(p[i]);$("readout").textContent=clock(p[i][2])+" · "+dist[i].toFixed(2)+" km · "+(i?names[kinds[i]]:"Start")};slider.oninput()
 }
 $("long").onclick=()=>{longRange=true;$("month").value="";find()};$("recent").onclick=()=>{longRange=false;$("month").value="";find()};$("month").onchange=()=>{longRange=false;find()};$("rides").onchange=()=>show($("rides").selectedIndex);$("prev").onclick=()=>show($("rides").selectedIndex+1);$("next").onclick=()=>show($("rides").selectedIndex-1);
 window.addEventListener("hashchange",()=>{if(["#plan","#map","#conditions"].includes(location.hash)){changeView(location.hash.slice(1));if(!longRange)$("long").click()}});
@@ -2123,7 +2218,7 @@ export default {
     const nonce = crypto.randomUUID();
     const headers = {
       "Cache-Control": "private, no-store",
-      "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; connect-src 'self'; script-src 'nonce-" + nonce + "'; frame-ancestors 'none'",
+      "Content-Security-Policy": "default-src 'none'; img-src data: https://tile.openstreetmap.org; style-src 'unsafe-inline'; connect-src 'self'; script-src 'nonce-" + nonce + "'; frame-ancestors 'none'",
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer"
     };
