@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Human Perspective: Build 4b</title>
+<title>The accelerating human · Human perspective</title>
 <style>
 :root{--paper:#f3ecdc;--paper2:#fbf6ea;--ink:#231e19;--ink2:#4a4238;--muted:#766b5c;--rule:#cfc2a9;--dot:#8b8071;--accent:#b5412a;--blue:#2f4a6b;--serif:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif;--sans:'Helvetica Neue',Helvetica,Arial,sans-serif}
 *{box-sizing:border-box}
@@ -139,10 +139,10 @@ textarea.data{display:none}
 <body>
 <main>
   <a class="projects-back" href="./projects.html"><span aria-hidden="true">←</span> Back to project rooms</a>
-  <div class="top"><span><strong>Four perspectives on time</strong> &nbsp;/&nbsp; Perspective 03 · Human capability</span><span class="build">Build 4b · Marker system</span></div>
+  <div class="top"><span><strong>Four perspectives on time</strong> &nbsp;/&nbsp; Perspective 03 · Human capability</span><span class="build">01 / Our existence</span></div>
 
-  <h1 id="pageTitle">What humans could do.<br><em>What followed.</em></h1>
-  <p class="dek" id="dek">A line through human history, made of one mark for every generation, marked by shifts in what we could do and the consequences that came with them.</p>
+  <h1 id="pageTitle">The accelerating <em>human.</em></h1>
+  <p class="dek" id="dek">300,000 years. Around 12,000 generations. Each mark represents 25 years. Zoom in to see what changed, or <a href="#revolutions" style="color:var(--accent)">compare the revolutions ↓</a></p>
 
   <nav class="stops" aria-label="Zoom stops">
     <button class="stop on" type="button" aria-pressed="true" onclick="TL.go(0)"><b>All time</b><span>3.3 million years</span></button>
@@ -222,7 +222,47 @@ textarea.data{display:none}
 
   <p class="err" id="dataError" hidden="">The event data block could not be read. Check that the JSON is valid.</p>
 
-  <p class="footer" id="footerNote">Working prototype. The 41 events come from the research dataset (core list), edited for length and framing. Sources have been partly checked but not yet fully verified. Marker rule: ring shape shows what an event is (single ring for a capability, double ring for a consequence); colour shows what mainly followed (blue helped, rust harmed, split both). These are editorial judgements, and the cards explain who was helped and who was harmed. Dates are approximate and may mark earliest known evidence, a documented breakthrough, or the start of a wider spread; each marker sits at the start of its date range. Generation rule: every dot or skull drawn is exactly one 25-year generation. Every view is linear: the zoom stops change how much time you see, never how it is spaced.</p>
+<style>
+.story{border-top:1px solid var(--rule);margin-top:58px;padding:24px 0;color:var(--ink)}
+.story h2{font:normal clamp(32px,4vw,54px)/1.1 var(--serif);margin:14px 0}
+.story p{max-width:680px;font:18px/1.5 var(--serif);margin:12px 0 24px}
+.story small,.chapter{font:600 11px/1.5 var(--sans);letter-spacing:.11em;text-transform:uppercase;color:var(--accent)}
+#eras details{border-top:1px solid var(--rule)}
+#eras summary,.yearrow{display:grid;grid-template-columns:24% 28% 1fr auto;align-items:center;gap:12px;padding:17px 0;font-size:14px;font-variant-numeric:tabular-nums}
+#eras summary{cursor:pointer;list-style:none}
+#eras summary::-webkit-details-marker{display:none}
+#eras summary:hover,#eras details[open] summary{color:var(--accent)}
+#eras summary:after{content:'+';font-size:20px}
+#eras details[open] summary:after{content:'−'}
+#eras strong,.yearrow strong{font:normal 22px/1.15 var(--serif)}
+.gap{font-size:13px;color:var(--ink2)}
+.gap i{display:block;height:4px;margin-top:6px;background:var(--blue);min-width:2px;transform-origin:left}
+.inside{padding:0 0 26px 25%;max-width:990px}
+.pair,.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin:20px 0;font:17px/1.45 var(--serif)}
+.pair small,.stats b{display:block;margin-bottom:6px}
+.pair div:first-child small{color:var(--blue)}
+.story button,.story input{background:transparent;border:1px solid var(--rule);border-radius:4px;padding:10px 14px;margin:4px 6px 4px 0;cursor:pointer}
+.story button:hover{border-color:var(--accent)}
+.stats{grid-template-columns:repeat(3,1fr);margin:28px 0 46px}
+.stats b{font:normal clamp(34px,5vw,66px)/1 var(--serif);color:var(--accent)}
+.yearrow{border-top:1px solid var(--rule);grid-template-columns:18% 1fr auto}
+#life svg{width:100%;height:56px;display:block}
+@media(max-width:680px){#eras summary{grid-template-columns:1fr auto;gap:5px}#eras summary:after{grid-area:1/2/3/3}.gap{grid-column:1/-1;margin-top:6px}.inside{padding-left:0}.stats,.pair{grid-template-columns:1fr}.stats b{display:inline-block;margin-right:10px}.yearrow strong{font-size:18px}}
+@media(prefers-reduced-motion:no-preference){.story details[open] .inside{animation:appear .25s ease-out}@keyframes appear{from{opacity:0;transform:translateY(5px)}}}
+</style>
+<section class="story" id="revolutions"><small>02 / The revolutions</small>
+<h2>How long between changes?</h2>
+<p>Follow the blue lines down the page. Each measures the wait until the next selected turning point. Open a row to see what changed, who benefited and who paid a price.</p>
+<div id="eras"></div>
+<p style="font:14px/1.6 var(--sans)">Bars use a logarithmic scale so a few decades remain visible beside thousands of years. Dates mark selected examples across different regions. Recent events are recorded in finer detail, which makes the gaps look shorter. These intervals describe this selection alone.</p>
+</section>
+<section class="story"><small>03 / The pace of change</small><h2>12,000 generations in perspective</h2>
+<div class="stats"><div><b>96%</b>of our species’ history passed before farming began.</div><div><b>99.91%</b>passed before industrialisation began in Britain.</div><div><b>0.6</b> of a generation separated the iPhone launch and ChatGPT’s public release.</div></div>
+<p>At 25 years per generation, roughly 11 generations separate us from the first industrial mills. To see how much changed in that time, narrow the timeline to the last millennium, then to living memory.</p>
+<button onclick="TL.go(3);TL.stage.scrollIntoView({block:'center'})">Last millennium ↗</button><button onclick="TL.go(4);TL.stage.scrollIntoView({block:'center'})">Living memory ↗</button></section>
+<section class="story"><small>04 / The consequences</small><h2>What followed?</h2><p>Steam power moved goods across continents. Coal smoke filled industrial cities. Carbon dioxide accumulated in the atmosphere. Follow the evidence from one invention to its consequences across generations.</p>
+<button onclick="TL.focus('steam')">Steam power ↗</button><button onclick="TL.focus('climate-measured')">Measuring atmospheric CO₂ ↗</button><button onclick="document.getElementById('milestones').closest('details').open=true;document.getElementById('milestones').scrollIntoView()">Explore all 41 events ↑</button></section>
+<section class="story"><small>05 / Your lifetime</small><h2>Where do you fit?</h2><p>Enter your date of birth to place these events along your own lifetime. Your date stays in this tab.</p><label for="birth">Date of birth &nbsp;</label><input id="birth" type="date" min="1900-01-01"><button id="resetBirth">Clear</button><div id="life" aria-live="polite"></div></section>  <p class="footer" id="footerNote">The timeline contains 41 selected events. Sources have been partly checked but not yet fully verified. Marker rule: ring shape shows what an event is (single ring for a capability, double ring for a consequence); colour shows what mainly followed (blue helped, rust harmed, split both). These are editorial judgements, and the cards explain who was helped and who was harmed. Dates are approximate and may mark earliest known evidence, a documented breakthrough, or the start of a wider spread; each marker sits at the start of its date range. Generation rule: every dot or skull drawn is exactly one 25-year generation. Every view is linear: the zoom stops change how much time you see, never how it is spaced.</p>
 
 <!-- ================= EVENT DATA =================
      41 core events, compacted from human-capability-timeline.json.
@@ -271,7 +311,7 @@ textarea.data{display:none}
 {"id":"world-wide-web","title":"The World Wide Web","marker":"capability","lean":"mixed","year_start":1989,"year_end":1993,"display_date":"Proposed 1989; opened broadly 1993","date_type":"documented","region":"CERN, Switzerland, then global","summary":"Tim Berners-Lee combined links, addresses and pages to connect information across computers. CERN made it free to use, so it spread far beyond physics.","what_followed":"The Web opened publishing, commerce and communication to billions, along with platform concentration, tracking and misinformation.","helped":"Finding and publishing information at scale","harmed":"Surveillance, scams, harassment and fast-spreading false claims","date_note":"The Web runs on the older Internet, which dates from 1969.","related":["smartphones","generative-ai"],"sources":[{"publisher":"CERN","title":"A short history of the Web","url":"https://home.cern/science/computing/the-birth-of-the-web/short-history-web/"}]},
 {"id":"smartphones","title":"Smartphones","marker":"capability","lean":"mixed","year_start":2007,"year_end":2010,"display_date":"Late 2000s onward","date_type":"spread","region":"Global","summary":"Touchscreen phones combined camera, maps, messaging, browsing and apps in one pocket device, with near-constant internet access.","what_followed":"Smartphones reshaped work, navigation, commerce and social life, and concentrated attention and personal data in a few platforms.","helped":"Communication and services in a pocket","harmed":"Privacy, attention, e-waste and digital exclusion","date_note":"The 2007 iPhone and 2008 Android are key milestones, built on earlier devices and networks.","related":["generative-ai"],"sources":[{"publisher":"Computer History Museum","title":"Timeline of computer history: 2007","url":"https://www.computerhistory.org/timeline/2007/"}]},
 {"id":"crispr","title":"CRISPR gene editing","marker":"capability","lean":"mixed","year_start":2012,"display_date":"2012","date_type":"documented","region":"Global research community","summary":"Researchers adapted a bacterial defence system into a tool that can cut DNA at chosen places, making genome editing faster and easier.","what_followed":"Scientists began exploring treatments, crop changes and basic biology. Editing inherited DNA raised deep questions about safety and consent.","helped":"Potential treatments and faster research","harmed":"Risks of misuse or premature use, and unequal access","date_note":"Jennifer Doudna and Emmanuelle Charpentier showed programmable DNA cutting in 2012, building on earlier CRISPR biology.","sources":[{"publisher":"NIH","title":"The CRISPR revolution","url":"https://www.nih.gov/about-nih/nih-turning-discovery-into-health-/transformative-technologies/crispr-revolution"}]},
-{"id":"generative-ai","title":"Generative AI becomes widely accessible","marker":"capability","lean":"mixed","year_start":2022,"display_date":"2022 onward","date_type":"spread","region":"Global","summary":"Large models began producing fluent text, images, audio and code for mass audiences, bringing machine learning into everyday work.","what_followed":"Adoption and investment accelerated, alongside disputes over accuracy, labour, bias, copyright, privacy and energy use. This is the handoff to Perspective 04.","helped":"Wider access to creative and analytical tools","harmed":"Errors, displaced work, bias and deception","date_note":"An adoption milestone, not the invention of AI. Long-term effects remain uncertain.","sources":[{"publisher":"Stanford HAI","title":"The 2026 AI Index Report","url":"https://hai.stanford.edu/ai-index/2026-ai-index-report"}]}
+{"id":"generative-ai","title":"Generative AI becomes widely accessible","marker":"capability","lean":"mixed","year_start":2022,"display_date":"2022 onward","date_type":"spread","region":"Global","summary":"Large models began producing fluent text, images, audio and code for mass audiences, bringing machine learning into everyday work.","what_followed":"Adoption and investment accelerated, alongside disputes over accuracy, labour, bias, copyright, privacy and energy use.","helped":"Wider access to creative and analytical tools","harmed":"Errors, displaced work, bias and deception","date_note":"An adoption milestone, not the invention of AI. Long-term effects remain uncertain.","sources":[{"publisher":"Stanford HAI","title":"The 2026 AI Index Report","url":"https://hai.stanford.edu/ai-index/2026-ai-index-report"}]}
 ]</textarea>
 </main>
 
@@ -281,13 +321,13 @@ textarea.data{display:none}
 if(window.TL)return;var T=window.TL={};
 T.el=function(i){return document.getElementById(i)};
 T.clamp=function(n,a,b){return Math.max(a,Math.min(b,n))};
-T.START=-3300000;T.END=2026;T.G=25;T.N=Math.floor((T.END-T.START)/T.G)+1;T.pad=24;T.maxS=360;T.D0=1.6;T.D1=2.6;T.K0=9;T.K1=13;T.LIFE=80;T.anim=0;T.animId=0;T.hr=12;T.mode='k';
+T.START=-3300000;T.END=new Date().getFullYear();T.G=25;T.N=Math.floor((T.END-T.START)/T.G)+1;T.pad=24;T.maxS=360;T.D0=1.6;T.D1=2.6;T.K0=9;T.K1=13;T.LIFE=80;T.anim=0;T.animId=0;T.hr=12;T.mode='k';
 T.C={ink:'#231e19',helped:'#2f4a6b',harmed:'#b5412a'};
 T.notes={k:'Single ring: a capability, a shift in what people could do. Double ring: a consequence, coloured by whether it mainly helped, harmed, or both.',a:'Every marker now shows what followed. Capabilities keep their single ring but take the colour of their main effects; consequences keep their double ring.'};
 T.rm=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 T.stops=[
 {y:0,cap:'All 3.3 million years at once. Everything from farming onwards is squeezed into the last few pixels on the right.'},
-{y:315000,cap:'The whole story of Homo sapiens so far. Farming only arrives in the last 4% of it.'},
+{y:302100,cap:'The whole story of Homo sapiens so far. Farming only arrives in the last 4% of it.'},
 {y:12600,cap:'Since farming began: about 480 generations. Writing appears a little over halfway along.'},
 {y:1000,cap:'About 40 generations. Most of the markers here sit in the last dozen of them.'},
 {y:100,cap:'Four generations: roughly you, your parents, your grandparents and theirs. Eight markers, from fission to the Green Revolution, land on just one of them.'}];
@@ -404,7 +444,7 @@ T.nudge=function(d){T.zoomAt(T.clamp(Number(T.zoom.value)+d,0,100))};
 T.wheel=function(e){var r=T.stage.getBoundingClientRect(),px=e.clientX-r.left;
 if(e.ctrlKey||e.metaKey){e.preventDefault();T.zoomAt(T.clamp(Number(T.zoom.value)+(e.deltaY<0?4:-4),0,100),px)}
 else if(Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.shiftKey){e.preventDefault();T.halt();var dd=e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX;T.left=T.clamp(T.left+dd/T.scale,0,T.maxLeft());T.req()}};
-T.key=function(e){var k=e.key,st=T.iw()/T.scale*0.1;
+T.key=function(e){if(e.target.tagName==="INPUT")return;var k=e.key,st=T.iw()/T.scale*0.1;
 if(e.target!==T.stage&&(k==='Enter'||k===' '))return;
 if(k.length===1&&k>='1'&&k<='5'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();T.go(Number(k)-1);return}
 if(T.pinned&&(k==='ArrowLeft'||k==='ArrowRight')){e.preventDefault();T.step(k==='ArrowLeft'?-1:1);return}
@@ -424,7 +464,7 @@ var yrs=e.year_start>1800?250:e.year_start>0?1500:e.year_start>-20000?12000:6000
 T.scale=T.clamp(T.iw()/(yrs/T.G),T.minS(),T.maxS);T.zoom.value=String(T.clamp(T.vFor(T.scale),0,100));
 T.left=T.clamp(T.idx(e.year_start)-T.iw()/(2*T.scale),0,T.maxLeft());T.show(e,true);
 if(scroll!==false)T.stage.scrollIntoView({behavior:'smooth',block:'center'})};
-T.size=function(){var ow=T.w,center=ow?T.left+T.iw()/(2*T.scale):0,v=Number(T.zoom.value);T.w=T.stage.clientWidth;T.h=T.stage.clientHeight;T.scale=T.sFor(v);if(ow)T.left=T.clamp(center-T.iw()/(2*T.scale),0,T.maxLeft());T.render()};
+T.size=function(){var ow=T.w,center=ow?T.left+T.iw()/(2*T.scale):0,v=Number(T.zoom.value);T.w=T.stage.clientWidth;T.h=T.stage.clientHeight;T.scale=T.sFor(v);if(!ow){T.scale=T.iw()/T.stopG(1);T.left=T.N-1-T.stopG(1);T.zoom.value=T.vFor(T.scale)}if(ow)T.left=T.clamp(center-T.iw()/(2*T.scale),0,T.maxLeft());T.render()};
 T.list=function(){var box=T.el('milestones');box.innerHTML='';T.ev.forEach(function(e){var b=document.createElement('button'),s=document.createElement('span');b.type='button';b.className='milestone';b.textContent=e.title;s.textContent=e.display_date;b.appendChild(s);b.addEventListener('click',function(){T.focus(e.id)});box.appendChild(b)});T.el('evCount').textContent=T.ev.length};
 
 /* 1. Strip every leftover inline handler so nothing fires twice */
@@ -570,10 +610,8 @@ function run(){
 }
 var top=document.querySelector('.top'),bd=top&&top.querySelector('.build');
 if(bd){var wr=mk('span');wr.style.cssText='display:inline-flex;align-items:center;gap:10px';bd.parentNode.insertBefore(wr,bd);
- var rb=mk('button','replay',wr);rb.type='button';rb.textContent='\u21bb Replay intro';wr.appendChild(bd);
+ var rb=mk('button','replay',wr);rb.type='button';rb.textContent='\u21bb Play intro';wr.appendChild(bd);
  rb.addEventListener('click',function(){mount();run()})}
-mount();
-if(document.readyState==='complete')setTimeout(run,0);else window.addEventListener('load',function(){setTimeout(run,0)});
 })();
 </script>
 
@@ -765,4 +803,28 @@ else window.addEventListener('load',function(){setTimeout(init,0)});
 })();
 </script>
 
-</body></html>
+<script>
+(()=>{
+const now=new Date(),Y=now.getFullYear(),fmt=n=>n.toLocaleString('en-GB');
+const rows=[
+['homo-sapiens','Our species',300000],['symbolic-marking','Cognitive change',77000],['farming','Agriculture',Y+9500],['cities','Urban life',Y+4000],['writing','Writing',Y+3300],['gutenberg','Printing in Europe',Y-1450],['scientific-methods','Scientific revolution',Y-1543],['steam','Industrial revolution',Y-1760],['electric-grids','Electrification',Y-1882],['transistor','Digital revolution',Y-1947],['world-wide-web','The web',Y-1989],['smartphones','Smartphones',Y-2007],['generative-ai','Generative AI',Y-2022]];
+rows.forEach(([id,label,age],i)=>{
+const e=TL.byId(id),next=rows[i+1],gap=next?age-next[2]:0,d=document.createElement('details');
+const date=i<2?'~'+fmt(age)+' years ago':i<5?'~'+fmt(age-Y)+' BCE':(i===7?'c. ':'')+(Y-age);
+const gen=age/25;
+d.innerHTML='<summary><span>'+date+'</span><strong>'+label+'</strong><span class="gap">'+(gap?fmt(gap)+' years to '+(next[1]==='Generative AI'?'generative AI':next[1].replace(/^./,c=>c.toLowerCase()))+'<i style="width:'+100*Math.log(gap)/Math.log(223000)+'%"></i>':'Latest milestone')+'</span></summary><div class="inside"><small>≈ '+(gen<2?Number(gen.toFixed(2)):fmt(Math.round(gen)))+' generations ago</small><p>'+e.summary+' '+(i===1?'These marks are one glimpse of symbolic thought. Archaeologists disagree about whether there was a single cognitive revolution.':i===7?'The steam engine predates the broader industrial shift usually dated to around 1760.':e.what_followed)+'</p><div class="pair"><div><small>What became possible</small>'+(e.helped||'Communities passed skills and knowledge between generations.')+'</div><div><small>'+(e.harmed?'Costs and risks':'Limits of the evidence')+'</small>'+(e.harmed||e.date_note||'Fossils cannot tell us precisely when complex language emerged.')+'</div></div><button>View milestone and sources ↑</button></div>';
+d.querySelector('button').onclick=()=>TL.focus(id);document.querySelector('#eras').append(d);
+});
+const input=document.querySelector('#birth'),out=document.querySelector('#life'),today=new Date(Date.UTC(Y,now.getMonth(),now.getDate()));
+input.max=today.toISOString().slice(0,10);
+const dates=[['1945-08-06','Hiroshima bombed'],['1947-12-23','Transistor demonstrated at Bell Labs'],['1957-10-04','Sputnik 1 launched'],['1969-07-20','Apollo 11 landed on the Moon'],['1980-05-08','Smallpox declared eradicated'],['1993-04-30','CERN released web software into the public domain'],['1998-09-04','Google incorporated'],['2001-01-15','Wikipedia launched'],['2005-04-23','First YouTube video uploaded'],['2007-06-29','First iPhone went on sale in the US'],['2009-01-03','First Bitcoin block mined'],['2022-11-30','ChatGPT launched']];
+function update(){
+out.replaceChildren();if(!input.value||!input.validity.valid)return;
+const start=input.valueAsDate,events=dates.map(([s,t])=>[new Date(s),t]).filter(([d])=>d>=start&&d<=today);
+const age=d=>d.getUTCFullYear()-start.getUTCFullYear()-Number(d.toISOString().slice(5,10)<input.value.slice(5));
+out.innerHTML='<p>Born in '+start.getUTCFullYear()+' · '+age(today)+' years old today</p><svg role="img" aria-label="Selected events from birth to today, listed below"><path d="M0 28H2000" stroke="var(--rule)"/>'+events.map(([d])=>'<circle cx="'+(1+98*(d-start)/Math.max(1,today-start))+'%" cy="28" r="5" fill="var(--accent)"/>').join('')+'</svg>';
+for(const [d,t] of [[start,'Born'],...events,[today,'Today']])out.insertAdjacentHTML('beforeend','<div class="yearrow"><span>'+d.getUTCFullYear()+'</span><strong>'+t+'</strong><span>Age '+age(d)+'</span></div>');
+}
+input.oninput=update;document.querySelector('#resetBirth').onclick=()=>{input.value='';update()};
+})();
+</script></body></html>
