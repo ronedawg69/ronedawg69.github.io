@@ -245,10 +245,74 @@ async function unseal(env, text) {
   return data;
 }
 
+function edition(today,sleep=false){
+ return `<style>
+:root{--ink:#fff5e1;--bike:#42e878;--air:#ffd34e;--rest:#ff6268;--accent:var(--bike);color-scheme:dark}
+body:has(#calendar){--accent:var(--rest)}
+body[data-edition="weather"]{--accent:var(--air)}
+html body,body>main:not(#detail){background:#090909;color:var(--ink);max-width:1510px;margin:auto}
+body .press,body .press *{box-sizing:border-box;color:var(--ink);text-decoration:none}
+.press{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:16px 0;border-bottom:2px solid;font:bold clamp(14px,1.4vw,21px) Arial,sans-serif}
+.press .brand{display:flex;align-items:center;gap:10px;font-size:1.75em;letter-spacing:-.06em;font-weight:1000}
+.press svg{width:2em;height:1.1em}
+.press div{display:flex;gap:3vw}
+.press a{padding:5px 0;border-bottom:3px solid transparent}
+.press a:is(:hover,[aria-current]){border-color:var(--accent)}
+.press time,.print small,.folio{font:600 clamp(11px,1vw,15px) monospace;letter-spacing:.11em;text-transform:uppercase}
+.folio{margin:18px 0;color:var(--accent)}
+.print{position:relative;display:grid;grid-template-columns:45% 55%;align-items:center;isolation:isolate;padding:1vw 0 3vw;border-bottom:1px solid var(--ink);overflow:hidden}
+.print[hidden]{display:none}
+.print b,.print h2{display:block;width:156%;transform:scaleX(.63);transform-origin:left;font:1000 clamp(56px,12vw,176px)/1 Arial,sans-serif;letter-spacing:-.075em;white-space:nowrap;margin:0;color:var(--ink)}
+.print h2{font-size:clamp(34px,5vw,76px);letter-spacing:-.04em;font-style:italic;color:var(--accent)}
+.print svg{width:100%;display:block}
+.print .moon{position:absolute;right:4%;top:-16%;width:30%;aspect-ratio:1;border-radius:50%;background:radial-gradient(var(--rest) 1.6px,transparent 2px) 0 0/5px 5px;mask-image:radial-gradient(circle at 30% 32%,transparent 42%,black 64%);z-index:-1}
+#nightArt{align-self:end;margin-top:12vw;background:linear-gradient(transparent,#090909 50%)}
+#cover{padding-bottom:5vw}
+#cover .track{position:absolute;inset:auto 0 0;width:100%;z-index:-1}
+#cover .dial{width:80%;margin:auto}
+#strips{display:grid;grid-template-columns:repeat(3,1fr);gap:3vw;margin:22px 0;font:600 13px monospace;text-transform:uppercase}
+#strips svg{width:100%;height:65px}
+#strips:empty{display:none}
+body nav>a:first-child{display:none}body nav{position:relative;top:auto}
+body nav,body .subnav,body footer,body .switch,body #stats>div,body #prediction,body aside,body .panel,body .duo>div{background:#090909!important;color:var(--ink)!important;border-radius:0!important;border-color:#514f48!important}
+body h1,body h2,body h3,body strong,body label,body nav a,body small,body p,body summary,body footer a,body #stats,body #stats b,body #readout{color:var(--ink)!important}
+body h1,body h2,body h3{font-family:Arial,sans-serif!important;font-weight:900!important;letter-spacing:-.045em}
+body button:not(.cell),body input,body select,body .switch button{border-radius:1px!important;background:#161616!important;color:var(--ink)!important;border-color:#555!important;accent-color:var(--accent)}
+body button[aria-pressed=true],body .switch button[aria-pressed=true],body button:not(.cell):hover{background:var(--accent)!important;color:#090909!important}
+body .street .tiles{filter:grayscale(1) invert(1) brightness(1.7);opacity:1}
+body .street{background:#111}
+body #prediction strong{color:var(--accent)!important}
+body .credit,body .credit a,body .notice,body .scale{background:#111!important;color:white!important}
+body:after{content:"";display:block;height:12px;background:linear-gradient(var(--bike) 25%,transparent 25% 37%,var(--air) 37% 62%,transparent 62% 75%,var(--rest) 75%);margin:24px auto}
+@media(prefers-reduced-motion:no-preference){.track path{animation:sweep .85s ease-out}@keyframes sweep{from{stroke-dasharray:0 2000}to{stroke-dasharray:2000 2000}}}
+@media(max-width:780px){.press{flex-wrap:wrap}.press div{order:3;justify-content:space-between;width:100%}.press .brand{font-size:20px}.print{grid-template-columns:1fr}.print b{font-size:21vw}.print .moon{top:0;width:40%}#nightArt{margin-top:5vw}#cover .dial{width:60%;margin-left:31%}#strips{font-size:10px}.print #windArt{width:85%;margin:auto}.press time{font-size:10px}}
+
+body #overture h1,body header h1,body .panel h3,body .exhead h2,body .download h3,body #insights b,body #sleep h1,body #scores strong,body #stats b:first-child,body #calendar .chart,body #calendar .chart span,body #stats,body #scoreLabel,body .explain,body .controls,body .finding strong{color:var(--ink)!important}
+body .press svg,body .print svg,body #strips svg{background:none;border-radius:0}
+body #calendar .bar{background:var(--tone)!important}
+body #calendar.bars .bar,body #calendar .future{background:#21191a!important}
+body #calendar .missing,body .missing{background:repeating-linear-gradient(45deg,#161616,#161616 3px,#444 3px,#444 4px)!important}
+body #calendar .cell{border-color:#090909!important}
+body #calendar .cell.chosen,body #calendar .cell:hover{outline:2px solid ivory}
+body #calendar button[data-slice]{background:none!important;color:var(--ink)!important}
+body #scores article,body #scores article *,body #calendar,body #summary,body .panel,body .finding,body .nightline,body .readout,body #insights,body #insights *,body .readings th,body .readings td,body .exkey,body .labelChoice,body #progress,body #msg,body #detail,body #bandCount,body #status,body details{background-color:#090909!important;color:var(--ink)!important}
+body .plot svg text,body .plot svg .em{fill:var(--ink)!important}
+body .plot svg,body .plot,body .chartTag rect{background:#090909!important;fill:#151515!important}
+body .print b{font-family:Impact,'Arial Black',Arial,sans-serif}
+body #detail:not([hidden]){margin:22px 0}
+body #views button{padding:9px}
+body #strips[hidden],body #detail[hidden]{display:none!important}
+</style>
+<div class="press" role="navigation" aria-label="Cycle Signals">
+<a class="brand" href="/routes#overview"><svg viewBox="0 0 86 44" aria-hidden="true"><path d="M37 9a17 17 0 1 0 0 26" stroke="currentColor" stroke-width="10" fill="none"/><path stroke="#42e878" stroke-width="5" d="M20 15H86"/><path stroke="#ffd34e" stroke-width="5" d="M18 22H83"/><path stroke="#ff6268" stroke-width="5" d="M16 29H80"/></svg>Cycle Signals</a>
+<div><a href="/routes#overview">Overview</a><a href="/routes#ride">Rides</a><a href="/" ${sleep?'aria-current="page"':''}>Sleep</a><a href="/routes#plan">Weather</a></div>
+<time>${new Date(today).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}</time></div>`;
+}
+
 function showSleep(packet,today,nonce) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#10121c"><title>Days in Motion · Cycle Signals</title>
+<meta name="theme-color" content="#10121c"><title>Sleep · Cycle Signals</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--mint:#9cf3c4;--muted:#c0c5d5;--line:#ffffff1c}
@@ -519,7 +583,8 @@ body,nav{background:white;color:#111827}
 #stagePlot rect{stroke:#fff;stroke-width:.7}
 #stagePlot text{pointer-events:none}
 nav>div{flex-wrap:wrap;justify-content:center}.csTabs{display:flex;justify-content:center;gap:3px;align-items:center;width:max-content;max-width:100%;margin:16px auto 8px;padding:4px;border:1px solid #d8dedf;background:#f4f6f6;border-radius:32px}.csTabs a{display:block;text-decoration:none;font:600 clamp(12px,1.35vw,15px)/1.4 system-ui;padding:10px clamp(10px,2vw,24px);border-radius:30px;color:#273133!important}.csTabs a[aria-current]{background:#142327;color:white!important}</style></head><body><main>
-<div class="csTabs" role="navigation" aria-label="Cycle Signals dashboards"><a href="/" aria-current="page">Sleep &amp; Health</a><a href="/routes">Routes &amp; Weather</a></div><nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="28" height="18" fill="none" stroke="#242927" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><div><a href="#overture">Overview</a><a href="#sleep">Sleep</a><a href="#signals">Activity</a><a href="#studio">Analysis</a><a href="#relations">Correlations</a><a href="#exports">CSV ↓</a></div><div id="range" class="switch" role="group" aria-label="Time period for charts"><button data-days="28">28 days</button><button data-days="90">90 days</button><button data-days="0">Full year</button></div><select id="year" aria-label="Calendar year"></select></nav>
+${edition(today,true)}<nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="28" height="18" fill="none" stroke="#242927" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><div><a href="#overture">Overview</a><a href="#sleep">Sleep</a><a href="#signals">Activity</a><a href="#studio">Analysis</a><a href="#relations">Correlations</a><a href="#exports">CSV ↓</a></div><div id="range" class="switch" role="group" aria-label="Time period for charts"><button data-days="28">28 days</button><button data-days="90">90 days</button><button data-days="0">Full year</button></div><select id="year" aria-label="Calendar year"></select></nav>
+<div class="folio">03 / Sleep</div><div class="print"><div><h2>Night rhythm.</h2><b id="lastSleep">—</b><small id="wakeLabel">Latest recorded sleep</small></div><div class="moon"></div><div id="nightArt"></div></div>
 <section id="overture"><h1>Your fortnight</h1>
 
 </section>
@@ -580,7 +645,7 @@ nav>div{flex-wrap:wrap;justify-content:center}.csTabs{display:flex;justify-conte
 <p class="sub">Median daily kcal. Total kcal includes resting energy. Mixed days count under each sport.</p>
 <div id="fuelPlot" class="plot"></div><div class="finding" id="fuelNote"></div></article>
 <article class="panel wide"><div class="kicker">10 &nbsp; / &nbsp; Cardiovascular fitness</div><h3>Fitness and resting pulse</h3><p class="sub">Daily estimates above, resting heart rate below. Lines follow seven-day medians. Select a date to compare readings.</p>
-<div id="fitPlot" class="plot"></div><div class="finding" id="fitNote"></div></article>
+<div id="fitPlot" class="plot"></div><div class="exkey" id="fitKey"></div><div class="finding" id="fitNote"></div></article>
 <article class="panel wide"><div class="kicker">11 &nbsp; / &nbsp; Recovery</div><h3>Which readings moved together?</h3><p class="sub">Each row uses its own quartiles. Grey gaps indicate missing data. Sparse oxygen readings are grey.</p>
 <div id="recoverPlot" class="plot"></div><div id="recoverKey" class="exkey"></div><div class="finding" id="recoverNote"></div></article>
 <article class="panel wide" id="clockSection"><div class="charthead"><div><div class="kicker">12 &nbsp; / &nbsp; Time of day</div><h3>Your 24-hour clock</h3></div>
@@ -606,12 +671,12 @@ const mean = vals => vals.length ? duration(Math.round(vals.reduce((a,b)=>a+b,0)
 const bands=["Under 6h","6–7h","7–8h","8h+"];
 const band=m=>m<360?1:m<420?2:m<480?3:4;
 const theme={
- calendar:["#BD4945","#ED9636","#94CE89","#126044"],
- sleep:["#E0E7FF","#C7D2FE","#818CF8","#4F46E5","#312E81"],
- movement:["#FFEDD5","#FED7AA","#FDBA74","#FB923C","#F57525","#EA580C","#AD400A"],
- heart:["#FFE4E6","#FECDD3","#FDA4AF","#FB7185","#F43F5E","#E11D48","#9F1239"],
- fitness:["#CCFBF1","#5BCABF","#0D9488","#115E59"],
- text:"#111827",grid:"#E5E7EB",gap:"#F3F4F6",neutral:"#586271",contrast:"#B54708",stages:["#242052","#C9E3FC","#00746D"]
+ calendar:["#ff6268","#ff9f45","#ffd34e","#42e878"],
+ sleep:["#ff6268","#ffd34e","#65bcff","#42e878","#c69aff"],
+ movement:["#e75062","#ff764c","#ffac46","#ffdb53","#bedf58","#73e675","#20dca3"],
+ heart:["#e75062","#ff764c","#ffac46","#ffdb53","#bedf58","#73e675","#20dca3"],
+ fitness:["#50dfca","#65bcff","#c69aff","#f792da"],
+ text:"#fff5e1",grid:"#444444",gap:"#222222",neutral:"#bcbcb9",contrast:"#ff6268",stages:["#aa8aff","#59c8ff","#ffd34e"]
 };
 const tone=minutes=>theme.calendar[band(minutes)-1];
 
@@ -789,6 +854,16 @@ function add(packet) {
       sessions.set(date,packet.details?.[date]||{});
     }
   }
+  const latest=[...dates.keys()].sort().at(-1);
+  if(latest){
+    $("lastSleep").textContent=duration(dates.get(latest));
+    $("wakeLabel").textContent="Latest sleep · "+latest;
+    const stages=sessions.get(latest)?.stages;
+    if(stages?.length===3){
+      const total=stages.reduce((a,b)=>a+b,0);
+      $("nightArt").innerHTML=stages.map((m,i)=>'<div style="background:linear-gradient(to right,'+theme.stages[i]+' '+100*m/total+'%,#171111 0);margin:5px 0;padding:8px"><small style="background:#090909;color:#fff5e1;padding:3px 6px">'+["Deep","Light","REM"][i]+' · '+duration(m)+'</small></div>').join("");
+    }
+  }
   const years=[...new Set([today,...dates.keys()].map(d=>d.slice(0,4)))].sort().reverse();
   yearBox.replaceChildren(...years.map(y=>new Option(y,y)));
   yearBox.value=String(year);
@@ -798,7 +873,7 @@ function add(packet) {
 yearBox.onchange=()=>{locked=null;year=Number(yearBox.value);chosen=null;rangeDays=0;draw()};
 narrow.addEventListener("change",draw);
 let rangeDays=0, rolling=7, share=false, focusDate=null, subset=[], allRows=[], firstDay, lastDay;
-const green=theme.sleep[3],violet=theme.sleep[2],gold=theme.sleep[4],blue=theme.sleep[2],muted=theme.neutral;
+const green=theme.sleep[3],violet=theme.sleep[4],gold=theme.sleep[1],blue=theme.sleep[2],muted=theme.neutral;
 const average=a=>a.reduce((x,y)=>x+y,0)/a.length;
 const quant=(a,p)=>{const v=[...a].sort((x,y)=>x-y), k=(v.length-1)*p,i=Math.floor(k);return v[i]+(v[Math.ceil(k)]-v[i])*(k-i)};
 const median=a=>quant(a,.5), dur=m=>duration(Math.round(m));
@@ -812,7 +887,7 @@ const nightTitle=r=>weekdays[axis(r.key)]+" "+stamp(r.t)+(r.m==null?"":" · "+du
 const seg=(id,on)=>$(id).setAttribute("aria-pressed",String(on));
 const note=(id,msg,extra="")=>$(id+"Note").innerHTML="<p>"+msg+"</p>"+(extra?"<details><summary>About this comparison</summary><small>"+extra+"</small></details>":"");
 const legend=(id,items)=>$(id+"Key").innerHTML=items.map(([c,s,cls])=>'<span><i class="'+(cls||"")+'" style="--c:'+c+'"></i>'+s+'</span>').join("");
-const line=(x,y,x2,y2,c="#E5E7EB",w=1,dash="")=>'<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'" stroke-linecap="round"/>';
+const line=(x,y,x2,y2,c="#41434a",w=1,dash="")=>'<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'" stroke-linecap="round"/>';
 const textAt=(x,y,s,a="middle",cls="")=>'<text x="'+x+'" y="'+y+'" text-anchor="'+a+'" class="'+cls+'">'+s+'</text>';
 const dot=(x,y,r,c,o=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" opacity="'+o+'"/>';
 const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>';
@@ -938,7 +1013,7 @@ function timeAxis(g){
 function hoursAxis(g,max,step,goal=false){
   for(let i=0;i<=max;i+=step){
     const y=g.y(i,max),target=goal&&i===480;
-    g.s+=line(g.left,y,g.end,y,target?neutral:"#E5E7EB",1,target?"4 5":"")+textAt(g.left-7,y+4,i/60+"h","end");
+    g.s+=line(g.left,y,g.end,y,target?neutral:"#41434a",1,target?"4 5":"")+textAt(g.left-7,y+4,i/60+"h","end");
   }
 }
 function showReadout(key){
@@ -1022,12 +1097,12 @@ function trendChart(){
   }
   for(const r of subset){
     const x=g.x(r.t),y=g.y(r.m,max),week=windowAt(r.t);
-    g.s+=dot(x,y,subset.length>100?2.6:3.8,r.m<360?gold:blue,.77);
+    g.s+=dot(x,y,subset.length>100?2.6:3.8,r.m<360?theme.contrast:blue,.77);
     g.points.push({x,y,r,tip:nightTimes(r)+(week.length>=(rolling===7?4:16)?"\\n"+rolling+"d average · "+mean(week.map(a=>a.m))+" ("+week.length+" nights)":"")});
   }
   g.s+='<path d="'+path+'" stroke="'+green+'" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>';
   mount(g,"Nightly sleep and rolling average",true);
-  legend("trend",[[green,rolling+"-day mean","line"],[blue,"Nightly sleep"],[gold,"Under 6h"],[neutral,"8h target","line"]]);
+  legend("trend",[[green,rolling+"-day mean","line"],[blue,"Nightly sleep"],[theme.contrast,"Under 6h"],[neutral,"8h target","line"]]);
   const recent=subset.filter(r=>r.t>lastDay-14*dayMs),previous=subset.filter(r=>r.t>lastDay-28*dayMs&&r.t<=lastDay-14*dayMs);
   const vals=subset.map(r=>r.m),miss=vals.filter(v=>v<360).length;
   let msg="Median sleep was <strong>"+dur(median(vals))+"</strong> across "+vals.length+" nights.";
@@ -1040,7 +1115,7 @@ function trendChart(){
 function weekdayChart(){
   const g=axes("weekPlot",247,32,60),max=Math.max(600,120*Math.ceil(Math.max(...subset.map(r=>r.m))/120));
   const X=m=>g.left+m/max*(g.end-g.left);
-  for(let m=0;m<=max;m+=120){const x=X(m);g.s+=line(x,2,x,g.b,m===480?"#69716d":"#E5E7EB",1,"3 4")+textAt(x,g.b+20,m/60+"h")}
+  for(let m=0;m<=max;m+=120){const x=X(m);g.s+=line(x,2,x,g.b,m===480?"#69716d":"#41434a",1,"3 4")+textAt(x,g.b+20,m/60+"h")}
   const groups=[];
   weekdays.forEach((w,i)=>{
     const group=subset.filter(r=>r.w===i), a=group.map(r=>r.m),y=(i+.5)*g.b/7;
@@ -1053,12 +1128,12 @@ function weekdayChart(){
       g.s+=r.m<360?square(x,dy,3.2):dot(x,dy,3,green,.74);
       g.points.push({x,y:dy,r,tip:w+" median · "+dur(med)+"\\n"+a.length+" nights logged"});
     });
-    g.s+='<rect x="'+(X(med)-4)+'" y="'+(y-4)+'" width="8" height="8" fill="#111827" stroke="#fff" stroke-width="1.5" transform="rotate(45 '+X(med)+' '+y+')"/>'+(showLabels("weekPlot")?textAt(g.w-1,y+4,dur(med),"end","em"):"");
+    g.s+='<rect x="'+(X(med)-4)+'" y="'+(y-4)+'" width="8" height="8" fill="#ffd34e" stroke="#fff" stroke-width="1.5" transform="rotate(45 '+X(med)+' '+y+')"/>'+(showLabels("weekPlot")?textAt(g.w-1,y+4,dur(med),"end","em"):"");
     if(a.length>=3)groups.push({w,med,n:a.length});
   });
   g.points.sort((a,b)=>a.r.t-b.r.t);
   mount(g,"Sleep by wake day");
-  legend("week",[[green,"6h or more"],[theme.contrast,"Under 6h","square"],["#111827","Median","diamond"],["#74717d","Middle 50%","line"]]);
+  legend("week",[[green,"6h or more"],[theme.contrast,"Under 6h","square"],["#ffd34e","Median","diamond"],["#74717d","Middle 50%","line"]]);
   groups.sort((a,b)=>a.med-b.med);
   const lo=groups[0],hi=groups.at(-1);
   if(groups.length<2||lo.med===hi.med)return note("week","No clear weekday difference in this period.");
@@ -1070,19 +1145,19 @@ function timingChart(){
   const min=Math.floor(Math.min(1260,...starts)/60)*60,max=Math.ceil(Math.max(1620,...starts)/60)*60;
   const X=n=>g.left+(n-min)/(max-min)*(g.end-g.left),top=Math.max(600,120*Math.ceil(Math.max(0,...data.map(r=>r.m))/120));
   const split=X(cut);
-  g.s+=rect(split,g.top,g.end-split,g.b-g.top,"#FFF8F2");
+  g.s+=rect(split,g.top,g.end-split,g.b-g.top,"#261719");
   hoursAxis(g,top,120);
   const step=[60,120,180,240,360].find(s=>(max-min)/s<=(g.end-g.left)/48)||360;
   for(let a=Math.ceil(min/step)*step;a<=max;a+=step)g.s+=textAt(X(a),g.b+20,clock(a));
   g.s+=line(split,g.top,split,g.b,"#6B7280",1.5,"4 4");
   data.forEach(r=>{
     const x=X(r.at),y=g.y(r.m,top);
-    g.s+=r.at<cut?dot(x,y,3.6,green,.78):square(x,y,3.2);
+    g.s+=r.at<cut?dot(x,y,3.6,blue,.78):square(x,y,3.2);
     g.points.push({x,y,r,tip:"Session · "+nightTimes(r)+(r.awake!=null?"\\nAwake · "+r.awake+" min":"")});
   });
   mount(g,"Session start and hours asleep");
   const before=data.filter(r=>r.at<cut),after=data.filter(r=>r.at>=cut);
-  legend("start",[[green,"Before ("+before.length+")"],[theme.contrast,"Later ("+after.length+")","square"]]);
+  legend("start",[[blue,"Before ("+before.length+")"],[theme.contrast,"Later ("+after.length+")","square"]]);
   if(Math.min(before.length,after.length)<4)return note("start","Try another split. Each side needs at least four recorded starts.");
   const a=average(before.map(r=>r.m)),b=average(after.map(r=>r.m)),d=Math.round(b-a);
   note("start","Sessions starting at or after "+clock(cut)+" averaged <strong>"+dur(b)+"</strong>"+(d?", "+gap(d)+(d>0?" more":" less")+" than":", similar to")+" earlier starts ("+dur(a)+").","Under six hours · "+asPct(before,r=>r.m<360)+" before, "+asPct(after,r=>r.m<360)+" later. This is an association, not a cause.");
@@ -1210,8 +1285,8 @@ function movement(){
     g.points.push({r,x,y:h,tip:pretty(r.v,k)+(training?"\\n"+names.join(" · "):"")});
   }
   const done=a.filter(r=>r.key!==today),v=done.map(r=>r.v);
-  if(done.length)g.s+=line(g.left,y(median(v)),g.end,y(median(v)),"#595761",1.3,"3 4");
-  mount(g,k,true);legend("move",[[c,"Weekday"],[weekendColour,"Weekend"],["#595761","Median","line"]]);
+  if(done.length)g.s+=line(g.left,y(median(v)),g.end,y(median(v)),"#fff5e1",1.3,"3 4");
+  mount(g,k,true);legend("move",[[c,"Weekday"],[weekendColour,"Weekend"],["#fff5e1","Median","line"]]);
   if(!done.length)return note("move","Waiting for a completed day.");
   const peak=done.reduce((a,b)=>a.v>b.v?a:b),counts=new Map();
   for(const r of done)for(const [kind] of selectedWorkouts(r.key))counts.set(kind,(counts.get(kind)||0)+1);
@@ -1230,13 +1305,13 @@ function heart(k,c){
   let path="",prev=0;
   for(const r of a){
     const x=g.x(r.t),h=y(r.v),week=a.filter(d=>d.t<=r.t&&d.t>r.t-7*dayMs).map(d=>d.v);
-    g.s+=dot(x,h,a.length>100?2:3,c,detailed?.55:.17);
+    g.s+=dot(x,h,a.length>100?2:3,blue,detailed?.78:.48);
     if(week.length>=4){path+=(prev===r.t-dayMs?"L":"M")+x+" "+y(median(week));prev=r.t}
     g.points.push({r,x,y:h,tip:pretty(r.v,k)+(week.length>=4?"\\n7-day median · "+pretty(median(week),k):"")});
   }
   g.s+='<path stroke="'+c+'" stroke-width="2.9" fill="none" d="'+path+'"/>';
   mount(g,k==="pulse"?"Resting heart rate":"Heart rate variability",true);
-  legend(k,[[c,"Daily"],[c,"7-day median","line"]]);
+  legend(k,[[blue,"Daily"],[c,"7-day median","line"]]);
   const period=i=>a.filter(r=>r.t>lastDay-(i+1)*14*dayMs&&r.t<=lastDay-i*14*dayMs).map(r=>r.v);
   const l=period(0),p=period(1),enough=Math.min(l.length,p.length)>=7;
   const diff=enough?Math.round((median(l)-median(p))*10)/10:0;
@@ -1268,7 +1343,7 @@ function drawHealth(){
 
   if(!health.size)return;
   $("signalGrid").hidden=false;
-  $("activityPeriod").textContent=rangeLabel(selectedDates().filter(k=>health.has(k)));studio();movement();heart("pulse",teal);heart("hrv",teal);pairs();
+  $("activityPeriod").textContent=rangeLabel(selectedDates().filter(k=>health.has(k)));studio();movement();heart("pulse",teal);heart("hrv",violet);pairs();
 }
 
 $("walk").onclick=()=>{training=false;headlines();movement();markAll(focusDate)};
@@ -1410,14 +1485,14 @@ function energy(){
    const walk=names.length&&names.every(n=>/^WALK/.test(n));
    r.types.push(walk,!!names.length&&!walk&&!r.types.some(Boolean),!names.length);
  }
- const sets=groups.map(([name],i)=>({name,rows:a.filter(r=>r.types[i]),c:ochre})).filter(d=>d.rows.length);
+ const sets=groups.map(([name],i)=>({name,rows:a.filter(r=>r.types[i]),c:[green,blue,gold,violet,theme.contrast,theme.fitness[0]][i]||neutral})).filter(d=>d.rows.length);
  if(!detailed){
   for(const s of sets)s.med=median(s.rows.map(r=>r.v));
   sets.sort((a,b)=>b.med-a.med);
   const g=axes("fuelPlot",sets.length*53+26,small?93:132,small?55:94),max=Math.max(1,...sets.map(s=>s.med));
   sets.forEach((s,i)=>{
    const y=29+i*53,width=(g.end-g.left)*s.med/max;
-   g.s+=labelAt(g.left-10,y-1,s.name,ink,small?11:14,"end",600)+labelAt(g.left-10,y+14,s.rows.length+(s.rows.length<20?"d · small":" days"),neutral,11,"end")+rect(g.left,y-9,width,18,ochre)+(showLabels("fuelPlot")?labelAt(g.left+width+8,y+4,num(s.med),ink,13):"");
+   g.s+=labelAt(g.left-10,y-1,s.name,ink,small?11:14,"end",600)+labelAt(g.left-10,y+14,s.rows.length+(s.rows.length<20?"d · small":" days"),neutral,11,"end")+rect(g.left,y-9,width,18,s.c)+(showLabels("fuelPlot")?labelAt(g.left+width+8,y+4,num(s.med),ink,13):"");
    g.points.push({x:g.left+width,y,group:s.name,r:s.rows[0],tip:prettyEnergy(s.med,f)+" · "+s.rows.length+" days"});
   });
   mount(g,"Median energy by sport");note("fuel","Small samples have fewer than 20 days.","No session means no logged workout. Activity categories can overlap.");return;
@@ -1457,14 +1532,14 @@ function fitness(){
    for(const r of a){
     const x=g.x(r.t),y=Y(r.v),week=a.filter(z=>z.t<=r.t&&z.t>r.t-7*dayMs);
     if(week.length>=4){path+=(r.t===last+dayMs?"L":"M")+x+" "+Y(median(week.map(z=>z.v)));last=r.t}
-    g.s+=dot(x,y,2.6,c,detailed?.55:.16);
+    g.s+=dot(x,y,2.6,blue,detailed?.8:.48);
     const both=["vo2","pulse"].filter(j=>measure(r.key,j)!=null).map(j=>measures[j]+" · "+formatValue(measure(r.key,j),j)).join("\\n");
     g.points.push({r,x,y,series:k,tip:both});
    }
    g.s+='<path d="'+path+'" fill="none" stroke="'+c+'" stroke-width="3"/>';
    if(v.length>=28)changes.push((i?"resting pulse":"VO₂ max")+" went from "+formatValue(median(v.slice(0,14)),k)+" to <strong>"+formatValue(median(v.slice(-14)),k)+"</strong>");
  }
- g.points.sort((a,b)=>a.r.t-b.r.t);mount(g,"Fitness and resting pulse");
+ g.points.sort((a,b)=>a.r.t-b.r.t);mount(g,"Fitness and resting pulse");legend("fit",[[blue,"Daily"],[slate,"VO₂ max median","line"],[teal,"Pulse median","line"]]);
  note("fit",changes.length?"Comparing the first and last 14 readings, "+changes.join(" and ")+".":"At least 28 readings are needed to compare the first and last 14.","The two plots use separate scales. Google’s daily VO₂ max is an estimate, distinct from individual running tests.");
 }
 function recovery(){
@@ -1474,17 +1549,17 @@ function recovery(){
  keys.forEach((k,i)=>{
    const a=series(k),v=a.map(r=>r.v),lo=quant(v,.25),hi=quant(v,.75),y=29+i*40;
    g.s+=labelAt(0,y+4,names[i],ink,11);
-   g.s+=rect(g.left,y-14,g.end-g.left,28,"#E5E7EB");
+   g.s+=rect(g.left,y-14,g.end-g.left,28,"#24262b");
    for(const r of a){
      const x=g.x(r.t),n=r.v<lo?0:r.v>hi?2:1;
      counts[r.key]=(counts[r.key]||0)+1;
      if(n!==1)extreme[r.key]=(extreme[r.key]||0)+1;
-     g.s+=rect(x-width/2,y-14,Math.max(.7,width-.65),28,k==="oxy"?theme.neutral:(k==="resp"?[theme.fitness[1],theme.fitness[2],theme.fitness[3]]:k==="temp"?theme.sleep.slice(2):[theme.heart[2],theme.heart[5],theme.heart[6]])[n]);
+     g.s+=rect(x-width/2,y-14,Math.max(.7,width-.65),28,k==="oxy"?theme.neutral:[theme.contrast,gold,green][n]);
      g.points.push({r,x,y,tip:names[i]+" · "+formatValue(r.v,k)+"\\nMiddle half · "+formatValue(lo,k)+" – "+formatValue(hi,k)});
    }
  });
  g.points.sort((a,b)=>a.r.t-b.r.t);mount(g,"Recovery readings by date");
- legend("recover",[[theme.heart[2],"Lower quarter"],[theme.heart[5],"Middle half"],[theme.heart[6],"Upper quarter"],[theme.neutral,"Oxygen recorded"]]);
+ legend("recover",[[theme.contrast,"Lower quarter"],[gold,"Middle half"],[green,"Upper quarter"],[theme.neutral,"Oxygen recorded"]]);
  const full=Object.keys(counts).filter(d=>counts[d]===5),outliers=full.filter(d=>extreme[d]>=4);
  note("recover",full.length>=10?"On <strong>"+outliers.length+" of "+full.length+" complete dates</strong>, four or more readings were outside their usual middle half.":"Only "+full.length+" dates have all five measurements.",outliers.length?"Most recent · "+outliers.slice(-3).map(d=>stamp(Date.parse(d))).join(", ")+". A mix of high and low values can contribute.":"Quartiles are calculated separately for each measure.");
 }
@@ -1512,15 +1587,15 @@ function relate(){
 
  if(b&&a.length>=14){
    const py=x=>b.my+b.slope*(x-b.mx);
-   g.s+='<defs><clipPath id="fitBounds">'+rect(g.left,g.top,g.end-g.left,g.b-g.top,"white")+'</clipPath></defs><g clip-path="url(#fitBounds)">'+line(X(l),Y(py(l)),X(r),Y(py(r)),ink,1.5,"5 4")+'</g>';
+   g.s+='<defs><clipPath id="fitBounds">'+rect(g.left,g.top,g.end-g.left,g.b-g.top,"white")+'</clipPath></defs><g clip-path="url(#fitBounds)">'+line(X(l),Y(py(l)),X(r),Y(py(r)),gold,2.4,"5 4")+'</g>';
  }
  for(const p of a){
   const x=X(p.x),y=Y(p.y),row=calendarRow(p.d);
-  g.s+=dot(x,y,4.5,"#454B54",.55);
+  g.s+=dot(x,y,4.5,blue,.75);
   g.points.push({x,y,r:row,tip:measures[u]+" · "+formatValue(p.x,u)+"\\n"+stamp(Date.parse(p.next))+" · "+measures[v]+" · "+formatValue(p.y,v)});
  }
  mount(g,"Paired observations");
- legend("corr",b&&a.length>=14?[[ink,"Linear trend","line"]]:[]);
+ legend("corr",b&&a.length>=14?[[gold,"Linear trend","line"]]:[]);
 
  note("corr",!b?"One measure is constant, so correlation is undefined.":a.length<14?"Only "+a.length+" matching dates. At least 14 are required for a trend.":"<strong>Pearson r = "+b.r.toFixed(2)+"</strong> across "+a.length+" pairs. "+(Math.abs(b.r)<.15?"Little linear association in these dates.":b.r>0?"Higher values tended to occur together.":"Higher values of the first measure tended to pair with lower values of the second."),"Missing observations and today are excluded. Repeated patterns, shared calculations and chance can influence this result. It cannot establish cause.");
 }
@@ -1558,7 +1633,7 @@ function bodyClock(){
     c.fillStyle=ink;c.fillText(stamp(Date.parse(keys[i])),left-6,y+5);last=y;
    }
    slots.forEach((v,j)=>{
-    c.fillStyle=v==null?"#E5E7EB":ramp[Math.round(Math.min(1,Math.max(0,(v-low)/(cap-low||1)))*(ramp.length-1))];
+    c.fillStyle=v==null?"#24262b":ramp[Math.round(Math.min(1,Math.max(0,(v-low)/(cap-low||1)))*(ramp.length-1))];
     c.fillRect(left+j*wide,y,wide-.7,pitch-.15);
    });
  });
@@ -1583,7 +1658,7 @@ function bodyClock(){
   e.preventDefault();marker.hidden=false;
   selectHour(i+(e.key==="ArrowDown")-(e.key==="ArrowUp"),j+(e.key==="ArrowRight")-(e.key==="ArrowLeft"));
  };
- legend("clock",ramp.map((x,i)=>[x,i===0?fmtHour(low):i===6?fmtHour(cap)+"+":""]).concat([["#E5E7EB","Missing"]]));
+ legend("clock",ramp.map((x,i)=>[x,i===0?fmtHour(low):i===6?fmtHour(cap)+"+":""]).concat([["#24262b","Missing"]]));
  const bins=data[0].map((_,hour)=>{const a=data.filter((row,i)=>keys[i]!==today&&row[hour]!=null).map(row=>row[hour]);return {hour,n:a.length,m:average(a)}}).filter(b=>b.n>=7).sort((a,b)=>b.m-a.m);
  note("clock",bins.length?"<strong>"+hh(bins[0].hour)+"–"+hh((bins[0].hour+1)%24)+"</strong> had the highest recorded hourly mean at "+fmtHour(bins[0].m)+" across "+bins[0].n+" dates.":"Each hour needs seven recorded dates to compare means.","Only recorded hours contribute. The colour scale caps at the 95th percentile of positive readings. Repeated London hours are combined on the chart and separate in the CSV.");
 }
@@ -1687,7 +1762,7 @@ async function loadHealth(){
 }
 
 const events=new Map();
-const markColour="#fff",warm=theme.movement[5],weekendColour=theme.movement[6],teal=theme.heart[5],slate=theme.fitness[2],neutral=theme.neutral,ochre=warm;
+const markColour="#fff",warm=green,weekendColour=gold,teal=theme.contrast,slate=violet,neutral=theme.neutral,ochre=blue;
 function compact(n){
  const sign=n<0?"−":"",a=Math.abs(n),scale=a>=999500?1e6:a>=999.5?1000:1,x=a/scale;
  return sign+(x>=10?Math.round(x):+(Math.round(x*10)/10).toFixed(1))+(scale===1e6?"M":scale===1000?"K":"");
@@ -1872,13 +1947,20 @@ function ridePage(nonce,today){return String.raw`<!doctype html><html lang="en">
 *{box-sizing:border-box}body{margin:auto;padding:0 4vw 45px;max-width:1420px;font:15px/1.55 system-ui;color:#17212b}nav,header,.row,.controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap}nav,header,.row{justify-content:space-between}nav{padding:20px 0;border-bottom:1px solid #dde3e5}a{color:inherit;text-underline-offset:4px}nav a{text-decoration:none;font-weight:600}h1,h2{font:normal clamp(34px,4vw,56px)/1.15 Georgia;margin:0;letter-spacing:-.035em}header{margin:36px 0 20px}h2{font-size:29px;margin-bottom:8px}button,input,select{font:inherit;max-width:100%;padding:8px 13px;border:1px solid #cad2d4;border-radius:20px;background:white;color:inherit}button,select{cursor:pointer}button:hover{background:#ecf6f3}.controls{gap:10px}.controls select{min-width:200px}small,p,footer,#readout{color:#51616a}main{display:grid;grid-template-columns:1.65fr 1fr;gap:4vw;margin:22px 0}aside{padding:12px 0}figure{margin:0;min-width:0}svg{display:block;width:100%;background:#f5f8f7;border-radius:14px}#scrub{width:100%;padding:0;accent-color:#007865;margin:18px 0 6px}#stats{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #dfe5e7;margin-top:22px}#stats div{padding:12px 0;border-bottom:1px solid #dfe5e7}strong{font-size:23px;display:block;font-weight:600;letter-spacing:-.03em}#wind{font:23px/1.35 Georgia;color:#142b31}footer{border-top:1px solid #dfe5e7;padding-top:16px;font-size:13px}#msg{font-size:14px}#key{font-size:13px;margin:12px 0}i{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 5px 0 10px}i:first-child{margin-left:0}[hidden]{display:none!important}
 @media(max-width:800px){main{grid-template-columns:1fr;gap:10px}.controls{width:100%}header{margin-top:24px}.controls select{width:100%}body{font-size:14px}#key{font-size:12px}}
 .csTabs{display:flex;justify-content:center;gap:3px;align-items:center;width:max-content;max-width:100%;margin:16px auto 8px;padding:4px;border:1px solid #d8dedf;background:#f4f6f6;border-radius:32px}.csTabs a{display:block;text-decoration:none;font:600 clamp(12px,1.35vw,15px)/1.4 system-ui;padding:10px clamp(10px,2vw,24px);border-radius:30px;color:#273133!important}.csTabs a[aria-current]{background:#142327;color:white!important}.subnav{display:flex;gap:18px;flex-wrap:wrap;border-bottom:1px solid #dbe2e4;margin:0 0 18px}.subnav button{border:none;border-radius:0;padding:10px 0;border-bottom:3px solid transparent;color:#53606a}.subnav [aria-pressed=true]{color:#11252c;border-color:#007865;font-weight:650}.duo{display:grid;grid-template-columns:1.3fr 1fr;gap:4vw;margin:22px 0}#conditions .duo{grid-template-columns:1fr 1fr}canvas{width:100%;display:block;border-radius:12px;touch-action:pan-y}.ramp{flex:1;height:9px;background:linear-gradient(90deg,#bce9dc,#007963,#063630)}#lab{margin-bottom:26px}#lab section{margin-top:28px}#grouping{margin:18px 0}#progress{font-size:14px;color:#50616a}#group{max-width:100%}#lab strong{font:36px/1.3 Georgia}#lab small{display:block}#lab h3{font-size:17px}.matrix{display:grid;grid-template-columns:1.15fr repeat(3,1fr);gap:4px;align-items:stretch}.matrix>*{padding:10px 2px;text-align:center;align-content:center;font-size:13px}.matrix button{border:0;border-radius:6px;min-height:74px;font-weight:650}.matrix button small{color:inherit;font-weight:400}.matrix button:hover{outline:2px solid #162636}.matrix span:first-child{text-align:left}#examples button{margin:3px;font-size:13px}#prediction{padding:26px;background:#eef6f3;border-radius:14px}#prediction strong{font-size:48px}#lab details{border-top:1px solid #dbe2e4;padding:15px 0}summary{cursor:pointer}#rest{width:115px} @media(max-width:800px){.duo,#conditions .duo{grid-template-columns:1fr}.subnav{gap:4px 14px;font-size:14px}.matrix>*{font-size:12px}}header button[aria-pressed=true]{background:#15262c;color:white}#progress{padding:6px 0}#views button[aria-pressed=true]{background:none}.street{position:relative;isolation:isolate;overflow:hidden;width:100%;height:clamp(350px,52vh,620px);border-radius:15px;background:#eaf0ef;box-shadow:0 0 0 1px #17212b18}.street canvas,.street .tiles{width:100%;height:100%;position:absolute;inset:0}.street canvas{cursor:grab;touch-action:none;outline-offset:-4px}.tiles{filter:saturate(.58) brightness(1.035);opacity:.86;pointer-events:none}.tiles img{position:absolute;width:256px;height:256px;max-width:none}.mapKeys,.scale,.credit,.notice{position:absolute;background:#ffffffeb;color:#142927}.mapKeys{left:12px;top:12px;border-radius:9px;display:grid;box-shadow:0 1px 7px #10293330}.mapKeys button{border:0;border-radius:9px;padding:5px 9px;font:600 21px system-ui;background:transparent}.mapKeys button:hover{background:#e0eee9}.mapKeys .fit{font-size:13px;padding:10px 6px}.scale,.credit,.notice{font:11px/1.5 system-ui;padding:2px 4px}.credit{bottom:0;right:0}.scale{bottom:8px;left:10px;border-bottom:2px solid;text-align:center;white-space:nowrap}.notice{top:12px;right:12px}.level{position:absolute;clip-path:inset(100%)}#map .duo{grid-template-columns:minmax(0,2fr) minmax(225px,1fr)}@media(max-width:800px){#map .duo{grid-template-columns:1fr}.street{height:420px;max-height:65vh}}</style>
-<div class="csTabs" role="navigation" aria-label="Cycle Signals dashboards"><a href="/">Sleep &amp; Health</a><a href="/routes" aria-current="page">Routes &amp; Weather</a></div>
+${edition(today)}<div id="folio" class="folio"></div>
+<div class="print" id="cover" hidden>
+<div><b id="estimateTime"></b><small id="estimateLabel"></small></div>
+<svg class="dial" viewBox="0 0 400 320" aria-hidden="true"><defs><pattern id="grid" width="57" height="46" patternTransform="rotate(-22)" patternUnits="userSpaceOnUse"><rect width="57" height="46" fill="#fff5e1"/><path d="M0 0H57V46H0ZM14 0V46M28 0V23M0 23H57L34 46" fill="none" stroke="#181714" stroke-width=".7"/></pattern><clipPath id="disc"><circle cx="200" cy="210" r="199"/></clipPath></defs><g clip-path="url(#disc)"><rect width="400" height="320" fill="url(#grid)"/><path d="M0 240Q80 125 130 207T230 183T320 141T420 90" fill="none" stroke="#181714" stroke-width="13"/></g></svg>
+<svg class="track" viewBox="0 0 1200 390" fill="none" stroke-width="15" aria-hidden="true"><path stroke="#42e878" d="M0 328H858Q1085 328 1104 0"/><path stroke="#ffd34e" d="M0 350H858Q1107 350 1126 0"/><path stroke="#ff6268" d="M0 372H858Q1129 372 1148 0"/></svg>
+</div><div id="strips" aria-label="Recent rides, oldest to newest"></div>
+<div class="print" id="weatherDial" hidden><div><b id="windValue"></b><h2 id="windType"></h2></div><div id="windArt"></div></div>
+
 <header><h1>On the bike</h1><div class="controls"><button id="recent" aria-pressed="true">Last 90 days</button><button id="long" aria-pressed="false">Since May 2026</button><input type="month" aria-label="Choose a month" id="month" max="MONTH" min="2000-01"></div></header>
 <div class="subnav" id="views"><button data-view="ride" aria-pressed="true">Single ride</button><button data-view="map">Route heatmap</button><button data-view="conditions">Weather &amp; sleep</button><button data-view="plan">Ride planner</button></div>
 <div id="lab" hidden>
 <div class="row"><span id="progress" role="status"></span><button id="retry" hidden>Retry missing rides</button></div>
 <div id="grouping" class="controls"><label for="group">Compare rides</label><select id="group"></select></div>
-<section id="map" hidden><div class="duo"><figure><div class="street"><div class="tiles" aria-hidden="true"></div><canvas id="atlas" role="img" tabindex="0" aria-label="Frequency of cycling routes on a street map. Drag or use arrow keys to pan. Plus and minus zoom."></canvas><div class="mapKeys"><button class="plus" aria-label="Zoom in">+</button><button class="minus" aria-label="Zoom out">−</button><button class="fit" aria-label="Fit to rides">Fit</button></div><span class="scale"></span><span class="level" aria-live="polite"></span><span class="notice" hidden>Some streets unavailable</span><a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></div><div class="row"><small>Fewer rides</small><span class="ramp"></span><small>More rides</small></div><p id="hover">Move over a route to see how many rides crossed that area.</p></figure><aside><h2>Where you ride most</h2><div id="freq"></div><p>Each ride counts once per square, even at a long red light. Select a route above to zoom in. North is up.</p><label>Grid size <select id="cell"><option value="80">80 m</option><option value="160" selected>160 m</option><option value="320">320 m</option></select></label></aside></div></section>
+<section id="map" hidden><div class="duo"><figure><div class="street"><div class="tiles" aria-hidden="true"></div><canvas id="atlas" role="img" tabindex="0" aria-label="Frequency of cycling routes on a street map. Drag or use arrow keys to pan. Plus and minus zoom."></canvas><div class="mapKeys"><button class="plus" aria-label="Zoom in">+</button><button class="minus" aria-label="Zoom out">−</button><button class="fit" aria-label="Fit to rides">Fit</button></div><span class="scale"></span><span class="level" aria-live="polite"></span><span class="notice" hidden>Some streets unavailable</span><a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></div><div class="row"><small>Fewer rides</small><span class="ramp" style="background:linear-gradient(90deg,#ff6268,#ffd34e,#42e878)"></span><small>More rides</small></div><p id="hover">Move over a route to see how many rides crossed that area.</p></figure><aside><h2>Where you ride most</h2><div id="freq"></div><p>Each ride counts once per square, even at a long red light. Select a route above to zoom in. North is up.</p><label>Grid size <select id="cell"><option value="80">80 m</option><option value="160" selected>160 m</option><option value="320">320 m</option></select></label></aside></div></section>
 <section id="conditions" hidden><h2>What changes your ride time?</h2><p id="compare"></p><div class="duo"><div><h3>Wind and precipitation</h3><div id="weatherGrid"></div></div><div><h3>Sleep and temperature</h3><div id="sleepGrid"></div></div></div><p>Each cell shows the median difference from that route’s usual time and the number of rides. Teal is quicker, orange is slower. A dash means no observations. Select a cell to see its rides.</p><div id="examples"></div><p id="coverage"></p></section>
 <section id="plan" hidden><div class="duo"><div><h2>When should I leave?</h2><p id="planInfo"></p><label>Departure in London <select id="departure"></select></label><p><label>Sleep before the ride (hours) <input id="rest" type="number" min="0" max="16" step=".25" placeholder="Unknown"></label></p><p id="forecast"></p></div><div id="prediction"></div></div></section>
 <details><summary>How the comparisons work</summary><p>Routes are grouped in the same direction using nearby starts and finishes, similar distances and three points along the track. Rides shorter than 1 km and incomplete tracks stay on the map only. Ride time includes stops between the first and last GPS points. Comparisons use routes with at least three rides. Sleep comes from the main sleep ending before the ride on the same London date. Missing sleep stays unknown.</p><p>Wind is the component along your start-to-finish direction at mid-ride. Below −3 km/h is a tailwind, above 3 km/h is a headwind. Wet means at least 0.1 mm estimated during the ride. These are associations. Traffic, effort and stops can change the result.</p><p>The planner compares a route median with a regularised linear model using wind, precipitation, temperature and sleep. It tests each ride against earlier rides only, starting after eight complete examples. It uses the model only if it wins on at least five test cases in aggregate and all inputs are available. Historical tests use estimated past weather, so live forecast errors can add uncertainty.</p></details>
@@ -1887,10 +1969,64 @@ function ridePage(nonce,today){return String.raw`<!doctype html><html lang="en">
 <main id="detail" hidden><figure>
 <div class="street"><div class="tiles" aria-hidden="true"></div><canvas id="journey" role="img" tabindex="0" aria-label="Cycling route and wind direction on a street map. Drag or use arrow keys to pan. Plus and minus zoom."></canvas><div class="mapKeys"><button class="plus" aria-label="Zoom in">+</button><button class="minus" aria-label="Zoom out">−</button><button class="fit" aria-label="Fit to rides">Fit</button></div><span class="scale"></span><span class="level" aria-live="polite"></span><span class="notice" hidden>Some streets unavailable</span><a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></div>
 <input type="range" id="scrub" min="0" value="0" aria-label="Explore the ride"><div id="readout"></div>
-<div id="key"><i style="background:#bf542b"></i>Headwind <i style="background:#657796"></i>Crosswind <i style="background:#007960"></i>Tailwind <i style="background:#adb4bc"></i>Unknown</div></figure>
-<aside><h2 id="date"></h2><small id="time"></small><div id="stats"></div><p id="wind"></p><p id="note"></p></aside></main>
+<div id="key"><i style="background:#ff6268"></i>Headwind <i style="background:#ffd34e"></i>Crosswind <i style="background:#42e878"></i>Tailwind <i style="background:#adb4bc"></i>Unknown</div></figure>
+<aside><div class="print" style="display:block"><b style="font-size:clamp(54px,7vw,114px)" id="rideKm"></b><small>Recorded distance</small></div><h2 id="date"></h2><small id="time"></small><div id="stats"></div><p id="wind"></p><p id="note"></p></aside></main>
 </div><footer>Times in London. Distance follows the recorded GPS track and skips gaps over two minutes. Weather estimates from <a href="https://open-meteo.com/" rel="noreferrer">Open-Meteo</a> use the ride midpoint rounded to 0.1° and the ride dates. OpenStreetMap receives tile requests for the visible area. Your GPS trace is drawn in this browser. Wind estimates use the direction you rode and exclude local shelter.</footer>
 <script nonce="NONCE">
+function editionView(x){
+ const page=x==="overview"?0:x==="plan"||x==="conditions"?3:1;
+ document.title=["Overview","Rides","Sleep","Weather"][page]+" · Cycle Signals";
+ document.body.dataset.edition=["overview","rides","sleep","weather"][page];
+ document.querySelectorAll(".press div a").forEach((a,i)=>i===page?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+ $("folio").textContent=["01 / Overview","02 / Rides","","04 / Weather"][page];
+ document.querySelector("h1").textContent=["Ride planner","Ride atlas","","Wind report"][page];
+ $("cover").hidden=page!==0;
+ $("weatherDial").hidden=page!==3||x==="conditions";
+ $("strips").hidden=page!==0;
+ if(page===0||page===3)resetArt();
+}
+function resetArt(){
+ $("estimateTime").textContent="—";
+ $("estimateLabel").textContent="Select a repeated route";
+ $("strips").replaceChildren();
+ $("windValue").textContent="—";
+ $("windType").textContent="Forecast";
+ $("windArt").replaceChildren();
+}
+function plot(values,color){
+ const good=values.filter(Number.isFinite);
+ if(!good.length)return "";
+ const lo=Math.min(...good),span=Math.max(1,Math.max(...good)-lo);
+ let d="",dots="";
+ values.forEach((v,i)=>{
+  if(!Number.isFinite(v))return;
+  const x=5+290*i/Math.max(1,values.length-1),y=55-48*(v-lo)/span;
+  d+=(Number.isFinite(values[i-1])?"L":"M")+x+" "+y;
+  dots+='<circle cx="'+x+'" cy="'+y+'" r="2.5"/>';
+ });
+ return '<svg viewBox="0 0 300 62" fill="'+color+'"><path stroke="'+color+'" stroke-width="2" fill="none" d="'+d+'"/>'+dots+'</svg>';
+}
+function coverData(data,v,use,t){
+ $("estimateTime").textContent=Math.round(v)+" min";
+ $("estimateLabel").textContent=(use?"Estimated ride":"Typical ride")+(t?" · Leave "+clock(t)+" → "+clock(t+60000*Math.round(v)):"");
+ $("strips").title="Latest value and up to ten recent rides";
+ $("strips").innerHTML=[["Ride · min","min","var(--bike)"],["Headwind · km/h","wind","var(--air)"],["Sleep · h","rest","var(--rest)"]].map(([label,k,c])=>{
+  const series=data.slice(-10).map(r=>r[k]);
+  return "<div>"+label+"<br>"+(Number.isFinite(series.at(-1))?series.at(-1).toFixed(1):"—")+(plot(series,c)||" No data")+"</div>";
+ }).join("");
+}
+function compass(wind,wd,angle,h,j){
+ if(!Number.isFinite(wind)){
+   $("windValue").textContent="—";$("windType").textContent="Wind unavailable";$("windArt").replaceChildren();return;
+ }
+ $("windValue").textContent=Math.abs(Math.round(wind))+" km/h";
+ $("windType").textContent=Math.abs(wind)<1?"Cross / calm":wind>0?"Headwind":"Tailwind";
+ const ticks=Array.from({length:72},(_,i)=>'<path transform="rotate('+i*5+')" d="M0 -89V-'+(i%6?86:80)+'"/>').join("");
+ const arrow=(direction,col,len)=>'<g transform="rotate('+direction+')" stroke="'+col+'" fill="'+col+'"><path stroke-width="3" d="M0 50V-'+len+'"/><path d="M0 -'+(len+8)+'l-5 12h10Z"/></g>';
+ const speeds=h.wind_speed_10m.slice(j,j+7);
+ $("windArt").innerHTML='<svg viewBox="-145 -112 290 224" stroke="var(--air)" fill="none"><circle r="90"/>'+ticks+'<g stroke="none" fill="var(--ink)" text-anchor="middle" font-size="10"><text y="-96">N</text><text y="104">S</text><text x="-100" y="4">W</text><text x="100" y="4">E</text></g>'+arrow(angle*180/Math.PI,"#fff5e1",69)+arrow(wd+180,"#ffd34e",54)+'</svg><small>Ivory · ride &nbsp; Yellow · wind flow</small>'+plot(speeds,"var(--air)")+'<small>Wind km/h · '+clock(h.time[j]*1000)+' – '+clock(h.time[j+speeds.length-1]*1000)+'</small>';
+}
+
 const $=id=>document.getElementById(id),fmt=(t,opts)=>new Date(t).toLocaleString("en-GB",{timeZone:"Europe/London",...opts}),clock=t=>fmt(t,{hour:"2-digit",minute:"2-digit"}),day=t=>fmt(t,{weekday:"short",day:"numeric",month:"short"});
 let list=[],seq=0;
 let longRange=false,listing=false;
@@ -1925,11 +2061,12 @@ function resetLab(){
  run++;weatherSeq++;$("grouping").hidden=true;rows=[];groups=[];active="";busy=false;ready=false;fail=0;sleepData={};$("group").replaceChildren();$("retry").hidden=true;$("progress").textContent="Finding rides…";for(const x of ["map","conditions","plan"])$(x).hidden=true;
 }
 function changeView(x){
- view=x;for(const b of $("views").children)b.setAttribute("aria-pressed",b.dataset.view===x);
+ editionView(x);
+ view=x==="overview"?"plan":x; x=view;for(const b of $("views").children)b.setAttribute("aria-pressed",b.dataset.view===x);
  $("single").hidden=x!=="ride";$("lab").hidden=x==="ride";
  if(x!=="ride"&&!listing&&list.length){if(!busy&&!ready)loadLab();else if(ready)renderLab()}
 }
-for(const b of $("views").children)b.onclick=()=>changeView(b.dataset.view);
+for(const b of $("views").children)b.onclick=()=>{const key=b.dataset.view;if(location.hash==="#"+key)changeView(key);else location.hash=key};
 $("retry").onclick=()=>{resetLab();loadLab()};
 async function loadLab(){
  const id=++run,month=$("month").value;busy=true;
@@ -2067,7 +2204,7 @@ function atlas(data){
  streetMap("atlas",[coord(l,t),coord(r+1,b+1)],(pen,project)=>{
   for(const [a,b,n] of squares){
    const [x,y]=project(a),[u,v]=project(b),q=Math.sqrt(n/max);
-   pen.fillStyle="hsla(168,89%,"+(48-35*q)+"%,"+(.38+.46*q)+")";
+   pen.fillStyle="hsla("+(4+135*q)+",87%,"+(57+3*q)+"%,"+(.38+.46*q)+")";
    pen.fillRect(x,y,Math.max(1.6,u-x),Math.max(1.6,v-y))
   }
  },(lat,lon)=>{
@@ -2088,7 +2225,7 @@ function conditions(data){
    const set=data.filter(a=>fn(a)===y*3+x),n=set.length;
    if(!n){label("—");return}
    const v=median(set.map(a=>a.min-a.group.base)),b=document.createElement("button");
-   b.style.background="hsl("+(v<0?166:26)+" 66% "+(97-Math.min(Math.abs(v)*4,28))+"%)";b.innerHTML=(v>0?"+":"")+v.toFixed(1)+" min<small>"+n+(n===1?" ride":" rides")+"</small>";b.title=name+" · "+col;
+   b.style.setProperty("background",Math.abs(v)<.05?"#574616":v<0?"#145339":"#762935","important");b.style.setProperty("color","#fff5e1","important");b.style.borderLeft="5px solid "+(Math.abs(v)<.05?"#ffd34e":v<0?"#42e878":"#ff6268");b.innerHTML=(v>0?"+":"")+v.toFixed(1)+" min<small>"+n+(n===1?" ride":" rides")+"</small>";b.title=name+" · "+col;
    b.onclick=()=>{$("examples").textContent=name+" · "+col+"  ";for(const a of set){const q=document.createElement("button");q.textContent=day(a.start)+" "+clock(a.start)+" · "+Math.round(a.min)+" min";q.onclick=()=>{changeView("ride");show(list.indexOf(a.r))};$("examples").append(q)}};el.append(b)
   })})
  }
@@ -2109,7 +2246,7 @@ function model(train,a){
  return my+features(a).reduce((s,v,i)=>s+(v-mx[i])*w[i],0)
 }
 async function planner(g){
- const version=weatherSeq;$("forecast").textContent="";$("departure").replaceChildren();$("rest").value="";$("prediction").textContent="";
+ resetArt();const version=weatherSeq;$("forecast").textContent="";$("departure").replaceChildren();$("rest").value="";$("prediction").textContent="";
  if(!g){$("planInfo").textContent="You need three rides along a similar route in the same direction.";return}
  const data=g.rides,full=data.filter(r=>[r.wind,r.mm,r.rest,r.temp].every(Number.isFinite)),err=[],normal=[];
  for(let i=8;i<full.length;i++){
@@ -2125,6 +2262,8 @@ async function planner(g){
   const wind=ws==null||wd==null||km(ref.line[0],ref.line[4])<.3?null:ws*Math.cos(wd*Math.PI/180-ref.angle),mm=rain==null?null:rain*g.base/60;
   const use=win&&[wind,temp,mm,rest].every(Number.isFinite)&&rest>=0&&rest<=16;
   const times=data.map(a=>a.min).sort((a,b)=>a-b),v=use?Math.min(times.at(-1),Math.max(times[0],model(full,{wind,temp,mm,rest}))):g.base;
+  coverData(data,v,use,t);
+  if(h&&Number.isFinite(t))compass(wind,wd,ref.angle,h,j);
   $("prediction").innerHTML=(use?"Weather and sleep estimate":"Usual ride time")+"<strong>"+Math.round(v)+" min</strong>"+(t?"Estimated arrival "+clock(t+60000*Math.round(v)):"")+"<p>Middle half of past rides · "+Math.round(times[Math.floor(times.length*.25)])+"–"+Math.round(times[Math.floor(times.length*.75)])+" min</p>"+(use?"":win?"Enter sleep and choose a departure with complete weather for an adjusted estimate.":"The route median is the best supported estimate so far.");
   $("forecast").textContent=!h?"Using your ride history while checking the forecast…":(temp==null?"":temp.toFixed(1)+"°C · ")+(wind==null?"Wind unavailable":Math.round(Math.abs(wind))+" km/h "+(wind>0?"against you":"behind you"))+(rain==null?"":" · "+rain.toFixed(1)+" mm next hour")
  }
@@ -2143,7 +2282,7 @@ async function api(body){
 }
 function message(m){$("msg").textContent=m;$("msg").hidden=!m}
 async function find(){
- const s=++seq;resetLab();list=[];$("rides").replaceChildren();$("count").textContent="";$("detail").hidden=true;message("Finding rides…");
+ const s=++seq;resetArt();resetLab();list=[];$("rides").replaceChildren();$("count").textContent="";$("detail").hidden=true;message("Finding rides…");
  try{
  listing=true;$("recent").setAttribute("aria-pressed",!longRange&&!$("month").value);$("long").setAttribute("aria-pressed",longRange);
  let total=0;await chunks(async month=>{let page;do{
@@ -2166,7 +2305,7 @@ async function show(i){
 function draw(p,h){
  const n=p.length,a=p[0][2],b=p[n-1][2],rad=Math.PI/180,k=111.195,scaleLon=k*Math.cos(p[0][0]*rad);
  const xy=p.map(([lat,lon])=>[(lon-p[0][1])*scaleLon,(p[0][0]-lat)*k]);
- const colors=["#adb4bc","#bf542b","#657796","#007960"],names=["Wind unavailable","Headwind","Crosswind","Tailwind"];
+ const colors=["#adb4bc","#ff6268","#ffd34e","#42e878"],names=["Wind unavailable","Headwind","Crosswind","Tailwind"];
  const hours=new Map((h?.time||[]).map((ts,i)=>[ts*1000,i])),hour=3600000,index=ms=>hours.get(Math.round(ms/hour)*hour);
  const dist=[0],kinds=[0],parts=[0,0,0,0];let ref=0;
  for(let i=1;i<n;i++){
@@ -2189,7 +2328,7 @@ function draw(p,h){
     const kind=halo?0:kinds[i];
     if(kind!==previous){
      if(previous!==-1)pen.stroke();
-     pen.beginPath();pen.moveTo(...pixels[i-1]);pen.lineWidth=halo?7:4;pen.strokeStyle=halo?"white":colors[kind];previous=kind
+     pen.beginPath();pen.moveTo(...pixels[i-1]);pen.lineWidth=halo?7:4;pen.strokeStyle=halo?"#090909":colors[kind];previous=kind
     }
     pen.lineTo(...pixels[i])
    }
@@ -2203,6 +2342,7 @@ function draw(p,h){
  $("date").textContent=fmt(a,{weekday:"long",day:"numeric",month:"long"});$("time").textContent=clock(a)+" – "+clock(b)+" · "+mins+" min";
  const mid=index((a+b)/2),temp=h?.temperature_2m[mid],ws=h?.wind_speed_10m[mid],wd=h?.wind_direction_10m[mid],compass=["N","NE","E","SE","S","SW","W","NW"];
  let rain=0;for(let u=Math.floor(a/hour)*hour;u<b;u+=hour){const mm=h?.precipitation[hours.get(u+hour)];if(mm==null){rain=null;break}rain+=mm*(Math.min(b,u+hour)-Math.max(a,u))/hour}
+ $("rideKm").textContent=km.toFixed(1)+" km";
  $("stats").innerHTML=[["GPS distance",km.toFixed(1)+" km"],["Elapsed speed",b>a?(km*3600000/(b-a)).toFixed(1)+" km/h":"—"],["Mid-ride temp",temp==null?"—":temp.toFixed(1)+"°C"],["Est. precipitation",rain==null?"—":rain.toFixed(1)+" mm"],["Wind from",wd==null?"—":compass[Math.round(wd/45)%8]],["Wind speed",ws==null?"—":Math.round(ws)+" km/h"]].map(([label,v])=>"<div><small>"+label+"</small><strong>"+v+"</strong></div>").join("");
  $("wind").textContent=km>parts[0]?"You rode into the wind for "+parts[1].toFixed(1)+" km and with it for "+parts[3].toFixed(1)+" km.":"Wind direction unavailable for this ride.";
  $("note").textContent=h?"Drag the slider to follow the route. Precipitation assumes a steady rate within each hour.":"Weather unavailable for this recording. You can still explore the route.";
@@ -2210,8 +2350,14 @@ function draw(p,h){
  slider.oninput=()=>{const i=+slider.value;selected=i;follow(p[i]);$("readout").textContent=clock(p[i][2])+" · "+dist[i].toFixed(2)+" km · "+(i?names[kinds[i]]:"Start")};slider.oninput()
 }
 $("long").onclick=()=>{longRange=true;$("month").value="";find()};$("recent").onclick=()=>{longRange=false;$("month").value="";find()};$("month").onchange=()=>{longRange=false;find()};$("rides").onchange=()=>show($("rides").selectedIndex);$("prev").onclick=()=>show($("rides").selectedIndex+1);$("next").onclick=()=>show($("rides").selectedIndex-1);
-window.addEventListener("hashchange",()=>{if(["#plan","#map","#conditions"].includes(location.hash)){changeView(location.hash.slice(1));if(!longRange)$("long").click()}});
-if(["#plan","#map","#conditions"].includes(location.hash)){longRange=true;changeView(location.hash.slice(1))}
+function openEdition(){
+ const key=location.hash.slice(1);
+ changeView(["overview","plan","conditions","ride","map"].includes(key)?key:"ride");
+ window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",openEdition);
+longRange=new URLSearchParams(location.search).get("history")==="may"||["#map","#plan","#conditions","#overview"].includes(location.hash);
+openEdition();
 find()</script></html>`.replace('NONCE',nonce).replace('MONTH',today.slice(0,7))}
 export default {
   async fetch(request, env, ctx) {
