@@ -15,14 +15,14 @@ button{font:inherit;border-radius:40px;background:#e6c78e;border:1px solid #e6c7
 button:disabled{color:#898e83;border-color:#454b41;background:transparent;cursor:default}
 footer{margin-bottom:24px}output{display:block;margin:18px 0;color:#d7e9ce}
 </style>
-<nav><a href="projects.html">← PROJECT ROOMS</a>04 / CAMERA TEST V2</nav>
+<nav><a href="projects.html">← PROJECT ROOMS</a>04 / CAMERA TEST V3</nav>
 <h1>Q01 Vision</h1>
 <p>Open in Chrome on your Mac. Switch off Bluetooth on your phone temporarily, wake your glasses and choose your Q01. Aim at an object, then move to a different one between shots.</p>
 <figure></figure>
 <footer><span id="count">0 FRAMES</span><span id="info">BLUETOOTH · STILL IMAGES</span></footer>
-<section><button id="pair">Connect glasses</button><button id="one" disabled>Take one</button><button id="three" disabled>Take three</button><button id="stop" disabled>Disconnect</button></section>
+<section><button id="pair">Connect glasses</button><button id="one" disabled>Take one</button><button id="three" disabled>Take three</button><button id="read" disabled>Read latest</button><button id="stop" disabled>Disconnect</button></section>
 <label><input id="manual" type="checkbox"> Use the glasses’ shutter button instead</label>
-<output aria-live="polite"></output><small id="diag"></small>
+<p>Missing shutter event? Take a photo with the glasses, then select <b>Read latest</b>. This requests the available thumbnail without taking another photo. It may show an older image.</p><output aria-live="polite"></output><small id="diag"></small>
 <p>Only capture with consent. This page keeps the latest image in memory and sends nothing to AI. The glasses may save photos. Disconnect to clear the preview.</p>
 <details><summary>What does this test prove?</summary><p>Three changing frames show repeated capture, not continuous video. Identical frames could mean a cached image. A timeout may indicate a different firmware protocol. This experiment uses the <a href="https://github.com/pepebot-space/nisaetus">Nisaetus</a> framing and <a href="https://github.com/FerSaiyan/Alternative-HeyCyan-App-and-SDK">CyanBridge</a> packet sequence.</p></details>
 <script>
@@ -31,11 +31,11 @@ const uuid=n=>'de5bf72'+n+'-d711-4e47-af26-65e3012a5dc7'
 let dev,tx,seq=0,buf=[],ready,frame,url,total=0,last
 function controls(connected,busy=false){
  $('#pair').disabled=connected||busy
- $('#one').disabled=$('#three').disabled=!connected||busy
+ $('#read').disabled=$('#one').disabled=$('#three').disabled=!connected||busy
  $('#stop').disabled=!connected
 }
 function reset(msg){
- seq++;const old=dev;dev=tx=ready=frame=last=null;buf=[];total=0
+ codes=[];notifications=reports=blocks=0;stats();seq++;const old=dev;dev=tx=ready=frame=last=null;buf=[];total=0
  if(old?.gatt.connected)old.gatt.disconnect()
  if(url)URL.revokeObjectURL(url)
  $('figure').replaceChildren();$('#count').textContent='0 FRAMES';$('#info').textContent='BLUETOOTH · STILL IMAGES'
@@ -46,9 +46,9 @@ function packet(cmd,data=[]){
  for(const b of data){crc^=b;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?40961:0)}
  return new Uint8Array([188,cmd,data.length,0,crc&255,crc>>>8,...data])
 }
-let reports=0,blocks=0,notifications=0
+let codes=[],reports=0,blocks=0,notifications=0
 function stats(){
- $('#diag').textContent='Notifications '+notifications+' · Events '+reports+' · Image packets '+blocks
+ $('#diag').textContent='Notifications '+notifications+' · Events '+reports+' · Image packets '+blocks+' · Event codes '+(codes.join(' ')||'—')
 }
 function receive(v){
  notifications++;stats()
@@ -59,8 +59,8 @@ function receive(v){
   if(buf.length<size)return
   const p=buf.splice(0,size)
   if(p[1]===115){
-   reports++;stats()
-   if(p[6]===2||p[12]===2)ready?.(true)
+   reports++;codes.push(p.length>6?"0x"+p[6].toString(16).padStart(2,"0"):"empty");codes=codes.slice(-12);stats()
+   if(p[6]===2)ready?.(true)
   }
   if(p[1]===253){
    blocks++;stats()
@@ -81,7 +81,7 @@ async function downloadPhoto(id){
   })
   await tx.writeValueWithoutResponse(packet(253,[1,i&255,i>>>8]))
   const p=await Promise.race([reply,delay(4000)])
-  if(!p)throw Error('Shutter event received. No reply for packet '+(i+1)+'.')
+  if(!p)throw Error('No reply for packet '+(i+1)+'.')
   if(p.length<=11)throw Error('Empty image packet.')
   const total=p[7]+256*p[8],index=p[9]+256*p[10]
   if(!total||total>4096||index!==i||(i&&total!==expected))throw Error('Inconsistent packet number or count.')
@@ -110,25 +110,29 @@ $('#pair').onclick=async()=>{
  }catch(e){if(seq===id)reset('Connection failed. '+e.message)}
 }
 const delay=ms=>new Promise(r=>setTimeout(r,ms))
-async function run(n){
+async function run(n,direct=false){
  const id=seq;controls(true,true)
  try{
   for(let k=1;k<=n;k++){
    if(id!==seq)return
    say('Requesting photo '+k+' of '+n+'…')
    const start=performance.now(),signal=new Promise(r=>ready=r)
-   notifications=reports=blocks=0;stats()
-   const manual=$('#manual').checked
-   if(manual)say('Press the glasses’ photo button once now.')
+   if(direct){blocks=0;stats()}
    else{
-    await tx.writeValueWithoutResponse(packet(65,[2,1,6,2,2]))
-    await delay(250)
-    if(id!==seq)return
-    await tx.writeValueWithoutResponse(packet(65,[2,1,1]))
-   }
-   if(!await Promise.race([signal,delay(manual?15000:6500)]))throw Error('No photo-ready event. '+(manual?'Check the notification counts.':'Try the shutter button option.'))
+   codes=[];notifications=reports=blocks=0;stats()
+   const manual=$('#manual').checked
+   await tx.writeValueWithoutResponse(packet(65,[2,1,6,2,2]))
    await delay(250)
    if(id!==seq)return
+   if(manual)say('Press the glasses’ photo button once now.')
+   else{
+    await tx.writeValueWithoutResponse(packet(65,[2,1,1]))
+   }
+   if(!await Promise.race([signal,delay(manual?15000:6500)]))throw Error('No photo-ready event. '+ 'If you took a photo, select Read latest.')
+   await delay(250)
+   if(id!==seq)return
+   }
+   ready=null
    const data=await downloadPhoto(id)
    if(id!==seq)return
    const img=new Image(),next=URL.createObjectURL(new Blob([data],{type:'image/jpeg'}))
@@ -141,12 +145,13 @@ async function run(n){
    last=data;total++
    $('#count').textContent=total+' FRAME'+(total===1?'':'S')
    $('#info').textContent=img.naturalWidth+' × '+img.naturalHeight+' · '+((performance.now()-start)/1000).toFixed(1)+' s'
-   say(same?'Identical to previous JPEG.':k<n?'Move to another object now.':'Picture received. Check that it matches your view.')
+   say(direct?(same?'Same JPEG as before.':'Thumbnail received. It may be an older image.'):same?'Identical to previous JPEG.':k<n?'Move to another object now.':'Picture received. Check that it matches your view.')
    if(k<n)await delay(2500)
   }
  }catch(e){if(id===seq)say(e.message)}
  finally{if(id===seq){ready=frame=null;controls(true)}}
 }
+$('#read').onclick=()=>run(1,true)
 $('#one').onclick=()=>run(1);$('#three').onclick=()=>run(3)
 $('#stop').onclick=()=>reset('Disconnected. Preview cleared.')
 window.onpagehide=()=>reset('Disconnected.')
