@@ -15,40 +15,40 @@ button{font:inherit;border-radius:40px;background:#e6c78e;border:1px solid #e6c7
 pre{white-space:pre-wrap;overflow-wrap:anywhere}input:not([type]){padding:10px}button:disabled{color:#898e83;border-color:#454b41;background:transparent;cursor:default}
 footer{margin-bottom:24px}output{display:block;margin:18px 0;color:#d7e9ce}
 </style>
-<nav><a href="projects.html">← PROJECT ROOMS</a>04 / CAMERA TEST V7</nav>
+<nav><a href="projects.html">← PROJECT ROOMS</a>04 / CAMERA TEST V8</nav>
 <h1>Q01 Vision</h1>
 <p>Open in Chrome on your Mac. Switch off Bluetooth on your phone temporarily, wake your glasses and choose your Q01. Aim at an object and slowly turn your head during the preview.</p>
 <section><button id="pair">Connect glasses</button><button id="preview" disabled>Start browser preview</button><button id="halt" disabled>Stop preview</button></section>
 <p>Bluetooth snapshots · up to 15 shots or 30 seconds. The glasses may save each shot. Use with consent. Stop disconnects the glasses.</p>
 <output id="rate">No installation or Wi-Fi change needed.</output>
-<small id="metrics"></small><details id="advanced"><summary>Live Wi-Fi video · Mac + Chrome</summary><section><button id="live" disabled>Start live video</button><button id="end" disabled>Stop video</button></section>
+<small id="metrics"></small><details id="advanced" open><summary>Live Wi-Fi video · Mac + Chrome</summary><section><button id="live" disabled>Start live video</button><button id="end" disabled>Stop video</button></section>
 <output id="video" aria-live="polite">Video only · Local playback · Use with consent.</output>
-<p>For Q01 at 192.168.31.1 only. If your work policy permits Terminal scripts, review and copy this command before switching Wi-Fi. It uses /usr/bin/perl and Chrome, opens a temporary loopback server and requests video only. No installation or admin rights. No AI or recording.</p>
-<button id="copyPlayer">Copy Mac player command</button>
+<p>For Q01 at 192.168.31.1 only. If your work policy permits Terminal scripts, review and copy this command before switching Wi-Fi. It uses /usr/bin/perl and Chrome, opens a temporary loopback server and requests video only. No installation or admin rights. Choose Capture 6 frames in the player to keep six stills in memory. You can share them with ChatGPT after reconnecting. No automatic uploads.</p>
+<button id="copyPlayer">Copy V8 Mac player command</button>
 <details><summary>Review Terminal command</summary><textarea id="command" readonly style="width:95%;height:230px" spellcheck="false">/usr/bin/perl <<'Q01_LOCAL_PLAYER'
 use strict;
 use warnings;
 use IO::Socket::INET;
 $|=1;
-my $server=IO::Socket::INET-&gt;new(LocalAddr=&gt;'127.0.0.1',LocalPort=&gt;0,Listen=&gt;3,Proto=&gt;'tcp') or die "Local playback unavailable: $!";
+my $server=IO::Socket::INET->new(LocalAddr=>'127.0.0.1',LocalPort=>0,Listen=>3,Proto=>'tcp') or die "Local playback unavailable: $!";
 open my $random,'&lt;','/dev/urandom' or die $!;
 read($random,my $bytes,16)==16 or die;
 my $key=unpack 'H*',$bytes;
-my $host='127.0.0.1:'.$server-&gt;sockport;
+my $host='127.0.0.1:'.$server->sockport;
 my $url="http://$host/$key/";
 print "Open in Chrome: $url\nPress Control-C to exit. Maximum 90 seconds.\n";
 alarm 90;
 system('/usr/bin/open','-a','Google Chrome',$url) if $^O eq 'darwin';
-my $page=do { local $/; &lt;DATA&gt; };
+my $page=do { local $/; &lt;DATA> };
 my $c;
-while($c=$server-&gt;accept){
- my $line=&lt;$c&gt; // next;
+while($c=$server->accept){
+ my $line=&lt;$c> // next;
  my $headers='';
- while(my $h=&lt;$c&gt;){ last if $h eq "\r\n"; $headers.=$h; die if length($headers)&gt;16384 }
+ while(my $h=&lt;$c>){ last if $h eq "\r\n"; $headers.=$h; die if length($headers)>16384 }
  unless($line=~m{^GET /\Q$key\E/(stream)? HTTP/1\.[01]} &amp;&amp; $headers=~/^Host: \Q$host\E\r?$/mi){
   print $c "HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n";close $c;next
  }
- my $stream=index($line,'/stream ')&gt;=0;
+ my $stream=index($line,'/stream ')>=0;
  my $type=$stream?'application/octet-stream':'text/html; charset=utf-8';
  print $c "HTTP/1.1 200 OK\r\nContent-Type: $type\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'\r\nConnection: close\r\n\r\n";
  last if $stream;
@@ -57,7 +57,7 @@ while($c=$server-&gt;accept){
 close $server;
 my $ip='192.168.31.1';
 my $base="rtsp://$ip:8554/ch0/";
-my $sock=IO::Socket::INET-&gt;new(PeerAddr=&gt;$ip,PeerPort=&gt;8554,Proto=&gt;'tcp',Timeout=&gt;5) or die "Join Q01 Wi-Fi and restart live video: $!";
+my $sock=IO::Socket::INET->new(PeerAddr=>$ip,PeerPort=>8554,Proto=>'tcp',Timeout=>5) or die "Join Q01 Wi-Fi and restart live video: $!";
 my ($seq,$session,$buffer)=(0,'','');
 sub getbytes {
  my ($n)=@_;
@@ -70,11 +70,11 @@ sub getbytes {
 }
 sub response {
  my $header=shift;
- while($header!~/\r\n\r\n$/){$header.=getbytes(1);die if length($header)&gt;16384}
+ while($header!~/\r\n\r\n$/){$header.=getbytes(1);die if length($header)>16384}
  die "RTSP error: ".(split /\r/,$header)[0]."\n" unless $header=~m{^RTSP/1.0 200};
  $session=$1 if $header=~/^Session:\s*([\w.-]+)/mi;
  my $len=$header=~/Content-Length:\s*(\d+)/i?$1:0;
- die if $len&gt;65536;getbytes($len);
+ die if $len>65536;getbytes($len);
 }
 sub request {
  my ($method,$suffix,$headers)=@_;
@@ -92,30 +92,76 @@ while(1){
  my ($ch,$len)=unpack('Cn',getbytes(3));
  my $rtp=getbytes($len);
  print $c pack('n',$len),$rtp if $ch==0;
- if(time&gt;=$next){request('OPTIONS','','');$next=time+20}
+ if(time>=$next){request('OPTIONS','','');$next=time+20}
 }
 __DATA__
-&lt;!doctype html&gt;&lt;meta charset="utf-8"&gt;&lt;title&gt;Q01 · Local video&lt;/title&gt;
-&lt;style&gt;body{background:#121613;color:#eee;font:18px system-ui;margin:4vw}canvas{width:100%;max-height:70vh;object-fit:contain}button{padding:10px 24px;border-radius:20px}&lt;/style&gt;
-&lt;h1&gt;Q01 · Local video&lt;/h1&gt;&lt;p id="status"&gt;Connecting to camera…&lt;/p&gt;
-&lt;canvas&gt;&lt;/canvas&gt;&lt;button&gt;Stop playback&lt;/button&gt; Stop video in the Q01 tab too.
-&lt;script&gt;
+&lt;!doctype html>&lt;meta charset="utf-8">&lt;title>Q01 · Vision check&lt;/title>
+&lt;style>body{background:#121613;color:#eee;font:18px system-ui;margin:4vw}canvas{width:100%;max-height:40vh;object-fit:contain}button{padding:10px 24px;border-radius:20px}button{margin:4px}small{display:block;margin:10px 0}#sheet{max-width:980px;max-height:62vh}#sample{background:#b4ecc0}&lt;/style>
+&lt;h1>Q01 · Local video&lt;/h1>&lt;p id="status">Connecting to camera…&lt;/p>
+&lt;canvas>&lt;/canvas>&lt;button>Stop playback&lt;/button>
+&lt;button id="sample" disabled>Capture 6 frames&lt;/button>&lt;button id="copy" disabled>Copy frames&lt;/button>&lt;button id="clear" disabled>Clear&lt;/button>
+&lt;small id="hint">With consent, point at an object, start capture, then change the scene. Nothing uploads automatically. Stop video in the Q01 tab too.&lt;/small>
+&lt;canvas id="sheet" width="1152" height="640" hidden>&lt;/canvas>
+&lt;script>
 const statusLine=document.querySelector('p'),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
 const abort=new AbortController()
 let decoder,done=false,frames=0,packets=0,first,stamp,prev,fragment,sps,pps,unit=[],size=0
+const el=id=>document.querySelector('#'+id)
+const sheet=el('sheet'), pen=sheet.getContext('2d'), hint=el('hint')
+let taking=false,count=0,started=0,due=0
+function finishSample(){
+ taking=false
+ el('copy').disabled=!count
+ el('sample').disabled=done||!frames
+ if(count)hint.textContent=count+' of 6 frames kept in this tab. Rejoin normal Wi-Fi. Leave this tab open for ChatGPT or copy and paste the frames into chat.'
+}
+function wipe(){
+ taking=false;count=0
+ pen.clearRect(0,0,sheet.width,sheet.height);sheet.hidden=true
+ el('copy').disabled=el('clear').disabled=true
+ el('sample').disabled=done||!frames
+ hint.textContent='Frames cleared from this page.'
+}
+el('clear').onclick=wipe
+el('sample').onclick=()=>{
+ if(done||!frames||taking)return
+ wipe();taking=true;due=0
+ el('sample').disabled=true;el('clear').disabled=false
+ hint.textContent='Waiting for the next decoded frame…'
+}
+el('copy').onclick=async()=>{
+ try{
+  const png=await new Promise(r=>sheet.toBlob(r,'image/png'))
+  await navigator.clipboard.write([new ClipboardItem({'image/png':png})])
+  hint.textContent='Copied. Paste into ChatGPT with ⌘V. Clear removes only the page copy.'
+ }catch{hint.textContent='Clipboard unavailable. Leave this tab open or take a screenshot.'}
+}
+function sample(now){
+ if(!taking||now&lt;due)return
+ if(!count){started=now;sheet.hidden=false;pen.fillStyle='#111';pen.fillRect(0,0,1152,640)}
+ const x=count%3*384,y=Math.floor(count/3)*320
+ const scale=Math.min(380/canvas.width,284/canvas.height)
+ const w=canvas.width*scale,h=canvas.height*scale
+ pen.drawImage(canvas,x+(384-w)/2,y+(288-h)/2,w,h)
+ pen.fillStyle='#fff';pen.font='18px monospace'
+ pen.fillText((count+1)+'   +'+((now-started)/1000).toFixed(1)+' s',x+12,y+310)
+ count++;due=now+1000
+ hint.textContent=count+' of 6 · Change the view now'
+ if(count===6)finishSample()
+}
 function stop(msg){
  if(done)return
- done=true;abort.abort()
+ done=true;abort.abort();finishSample();canvas.hidden=true
  if(decoder&amp;&amp;decoder.state!=='closed')decoder.close()
  ctx.clearRect(0,0,canvas.width,canvas.height)
  statusLine.textContent=msg
 }
-document.querySelector('button').onclick=()=&gt;stop('Playback stopped.')
+document.querySelector('button').onclick=()=>stop('Playback stopped.')
 function render(f){
  if(done){f.close();return}
  if(!frames)first=performance.now()
  if(canvas.width!==f.displayWidth||canvas.height!==f.displayHeight){canvas.width=f.displayWidth;canvas.height=f.displayHeight}
- ctx.drawImage(f,0,0);f.close();frames++
+ ctx.drawImage(f,0,0);f.close();frames++;if(frames===1)el("sample").disabled=false;sample(performance.now())
  statusLine.textContent=canvas.width+' × '+canvas.height+' · '+frames+' frames · '+((frames-1)*1000/Math.max(1,performance.now()-first)).toFixed(1)+' fps'
 }
 function nal(n){
@@ -123,19 +169,19 @@ function nal(n){
  const t=n[0]&amp;31
  if(t===7)sps=n
  else if(t===8)pps=n
- else if(t===1||t===5){unit.push(n);size+=n.length;if(size&gt;8000000)throw Error('Oversized frame')}
+ else if(t===1||t===5){unit.push(n);size+=n.length;if(size>8000000)throw Error('Oversized frame')}
 }
 function flush(){
- const key=unit.some(n=&gt;(n[0]&amp;31)===5)
+ const key=unit.some(n=>(n[0]&amp;31)===5)
  let list=unit;unit=[];size=0
  if(!list.length||!sps||!pps||(!decoder&amp;&amp;!key))return
  if(!decoder){
-  const codec='avc1.'+Array.from(sps.slice(1,4),b=&gt;b.toString(16).padStart(2,'0')).join('')
-  decoder=new VideoDecoder({output:render,error:e=&gt;stop(e.message)})
+  const codec='avc1.'+Array.from(sps.slice(1,4),b=>b.toString(16).padStart(2,'0')).join('')
+  decoder=new VideoDecoder({output:render,error:e=>stop(e.message)})
   decoder.configure({codec,optimizeForLatency:true})
  }
  if(key)list=[sps,pps,...list]
- const data=new Uint8Array(list.reduce((a,b)=&gt;a+b.length+4,0))
+ const data=new Uint8Array(list.reduce((a,b)=>a+b.length+4,0))
  let off=0
  for(const n of list){data[off+3]=1;data.set(n,off+4);off+=4+n.length}
  decoder.decode(new EncodedVideoChunk({type:key?'key':'delta',timestamp:Math.round(stamp*1000/90),data}))
@@ -154,7 +200,7 @@ function rtp(b){
   if(n[1]&amp;128)fragment={parts:[Uint8Array.of((n[0]&amp;224)|(n[1]&amp;31))],len:1}
   if(!fragment)return
   fragment.parts.push(n.subarray(2));fragment.len+=n.length-2
-  if(fragment.len&gt;8000000)throw Error('Oversized fragment')
+  if(fragment.len>8000000)throw Error('Oversized fragment')
   if(n[1]&amp;64){const data=new Uint8Array(fragment.len);let j=0;for(const p of fragment.parts){data.set(p,j);j+=p.length}nal(data);fragment=null}
  }else if(t===24){
   for(let j=1;j+2&lt;=n.length;){const l=n[j]*256+n[j+1];j+=2;nal(n.subarray(j,j+l));j+=l}
@@ -170,13 +216,13 @@ async function play(){
   if(end)break
   const b=new Uint8Array(rest.length+value.length);b.set(rest);b.set(value,rest.length)
   let i=0
-  while(i+2&lt;=b.length){const l=b[i]*256+b[i+1];if(i+l+2&gt;b.length)break;rtp(b.subarray(i+2,i+2+l));i+=2+l}
+  while(i+2&lt;=b.length){const l=b[i]*256+b[i+1];if(i+l+2>b.length)break;rtp(b.subarray(i+2,i+2+l));i+=2+l}
   rest=b.slice(i)
  }
  stop('Stream ended after '+frames+' frames. Check Terminal for details.')
 }
-play().catch(e=&gt;stop(e.message))
-&lt;/script&gt;
+play().catch(e=>stop(e.message))
+&lt;/script>
 Q01_LOCAL_PLAYER</textarea></details>
 <p>Start live video, join the Q01 Wi-Fi, then paste into Terminal and press Return. Chrome opens a separate player for up to 90 seconds. Stop playback, then stop video here and rejoin your usual Wi-Fi. Control-C exits the command.</p>
 <div id="session" hidden>
