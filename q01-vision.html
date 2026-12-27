@@ -12,29 +12,41 @@ figure{margin:24px 0 12px;display:grid;place-items:center;background:radial-grad
 figure:empty:before{content:'◎   WAITING FOR A FRAME';font:13px monospace;color:#babcae}
 img{width:100%;height:100%;object-fit:contain;position:absolute}
 button{font:inherit;border-radius:40px;background:#e6c78e;border:1px solid #e6c78e;color:#171710;padding:10px 19px;cursor:pointer}
-button:disabled{color:#898e83;border-color:#454b41;background:transparent;cursor:default}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}input:not([type]){padding:10px}button:disabled{color:#898e83;border-color:#454b41;background:transparent;cursor:default}
 footer{margin-bottom:24px}output{display:block;margin:18px 0;color:#d7e9ce}
 </style>
-<nav><a href="projects.html">← PROJECT ROOMS</a>04 / CAMERA TEST V3</nav>
+<nav><a href="projects.html">← PROJECT ROOMS</a>04 / CAMERA TEST V4</nav>
 <h1>Q01 Vision</h1>
-<p>Open in Chrome on your Mac. Switch off Bluetooth on your phone temporarily, wake your glasses and choose your Q01. Aim at an object, then move to a different one between shots.</p>
-<figure></figure>
+<p>Open in Chrome on your Mac. Switch off Bluetooth on your phone temporarily, wake your glasses and choose your Q01. Choose live video or the photo test below.</p>
+<section><button id="pair">Connect glasses</button><button id="live" disabled>Start live video</button><button id="end" disabled>Stop video</button></section>
+<output id="video" aria-live="polite">Video plays in VLC on your Mac. Use a private setting with consent.</output>
+<div id="session" hidden>
+<p>Keep this tab open. Join the glasses’ Wi-Fi on your Mac. Internet may disconnect. The local stream could include audio. Stop before closing this page.</p>
+<b id="ssid"></b> <details id="secret"><summary>Show temporary Wi-Fi password</summary><code id="key"></code></details>
+<p>In VLC choose File → Open Network (⌘N). Try the first address, then the second if needed. If no address appears, enter the Router address from the glasses’ Wi-Fi details.</p>
+<input id="ip" placeholder="Glasses’ local IPv4" aria-label="Glasses’ local IPv4"><pre id="urls"></pre>
+</div>
+<details><summary>Video test instructions</summary><p>Install <a href="https://www.videolan.org/vlc/download-macosx.html" target="_blank" rel="noopener">VLC for Mac</a> before starting. Watch for smooth movement in VLC. A Bluetooth reply alone does not confirm video. Stop video here within two minutes, then rejoin your usual Wi-Fi. If Bluetooth drops, turn the glasses off to end the hotspot.</p></details>
+<h2>Still photos</h2><figure></figure>
 <footer><span id="count">0 FRAMES</span><span id="info">BLUETOOTH · STILL IMAGES</span></footer>
-<section><button id="pair">Connect glasses</button><button id="one" disabled>Take one</button><button id="three" disabled>Take three</button><button id="read" disabled>Read latest</button><button id="stop" disabled>Disconnect</button></section>
+<section><button id="one" disabled>Take one</button><button id="three" disabled>Take three</button><button id="read" disabled>Read latest</button><button id="stop" disabled>Disconnect</button></section>
 <label><input id="manual" type="checkbox"> Use the glasses’ shutter button instead</label>
-<p>Missing shutter event? Take a photo with the glasses, then select <b>Read latest</b>. This requests the available thumbnail without taking another photo. It may show an older image.</p><output aria-live="polite"></output><small id="diag"></small>
+<p>Missing shutter event? Take a photo with the glasses, then select <b>Read latest</b>. This requests the available thumbnail without taking another photo. It may show an older image.</p><output id="photos" aria-live="polite"></output><small id="diag"></small>
 <p>Only capture with consent. This page keeps the latest image in memory and sends nothing to AI. The glasses may save photos. Disconnect to clear the preview.</p>
 <details><summary>What does this test prove?</summary><p>Three changing frames show repeated capture, not continuous video. Identical frames could mean a cached image. A timeout may indicate a different firmware protocol. This experiment uses the <a href="https://github.com/pepebot-space/nisaetus">Nisaetus</a> framing and <a href="https://github.com/FerSaiyan/Alternative-HeyCyan-App-and-SDK">CyanBridge</a> packet sequence.</p></details>
 <script>
-const $=s=>document.querySelector(s), say=t=>$('output').textContent=t
+const $=s=>document.querySelector(s), say=t=>$('#photos').textContent=t
 const uuid=n=>'de5bf72'+n+'-d711-4e47-af26-65e3012a5dc7'
 let dev,tx,seq=0,buf=[],ready,frame,url,total=0,last
 function controls(connected,busy=false){
+ $('#live').disabled=!connected||busy
+ $('#manual').disabled=busy
  $('#pair').disabled=connected||busy
  $('#read').disabled=$('#one').disabled=$('#three').disabled=!connected||busy
  $('#stop').disabled=!connected
 }
 function reset(msg){
+ clearLive(live?'Bluetooth lost. Power off the glasses to ensure video stops.':'Video idle.')
  codes=[];notifications=reports=blocks=0;stats();seq++;const old=dev;dev=tx=ready=frame=last=null;buf=[];total=0
  if(old?.gatt.connected)old.gatt.disconnect()
  if(url)URL.revokeObjectURL(url)
@@ -58,6 +70,7 @@ function receive(v){
   const size=6+buf[2]+256*buf[3]
   if(buf.length<size)return
   const p=buf.splice(0,size)
+  if(live)videoReply(p)
   if(p[1]===115){
    reports++;codes.push(p.length>6?"0x"+p[6].toString(16).padStart(2,"0"):"empty");codes=codes.slice(-12);stats()
    if(p[6]===2)ready?.(true)
@@ -151,10 +164,78 @@ async function run(n,direct=false){
  }catch(e){if(id===seq)say(e.message)}
  finally{if(id===seq){ready=frame=null;controls(true)}}
 }
+// CyanBridge HeyCyanCommands: hotspot live mode, local address and keepalive.
+let live=null
+function showUrls(){
+ const ip=$('#ip').value.trim(),a=ip.split('.')
+ const valid=a.length===4&&a.every(x=>/^(0|[1-9][0-9]{0,2})$/.test(x)&&+x<=255)&&
+   (a[0]==='10'||a[0]==='192'&&a[1]==='168'||a[0]==='172'&&+a[1]>=16&&+a[1]<=31)
+ $('#urls').textContent=valid?'rtsp://'+ip+':8554/ch0\nrtsp://'+ip+':554/testH264VideoStreamer':'Waiting for a private IPv4 address…'
+}
+$('#ip').oninput=showUrls
+function clearLive(message){
+ if(live){clearInterval(live.timer);clearTimeout(live.limit)}
+ live=null
+ $('#ssid').textContent=$('#key').textContent=$('#ip').value=$('#urls').textContent=''
+ $('#secret').open=false;$('#session').hidden=true;$('#end').disabled=true
+ $('#video').textContent=message
+}
+function videoReply(p){
+ if(live.ending)return
+ if(p[1]===115&&p[6]===8&&p.length>=11&&!$('#ip').value){
+  const ip=p.slice(7,11).join('.')
+  if(ip!=='0.0.0.0'){$('#ip').value=ip;showUrls()}
+ }
+ if(p[1]!==65||p[7]!==1)return
+ if(p[8]===138){$('#video').textContent='Low battery. Stop video and charge the glasses.';return}
+ if(p[8]!==20||p.length<10)return
+ live.reply=true
+ $('#video').textContent=p[9]===1?'Live request accepted. Check Wi-Fi and test playback in VLC.':'Live reply code '+p[9]+'. Check for the glasses’ hotspot.'
+ const n=p[10]+256*p[11],m=p[12]+256*p[13]
+ if(n>=1&&n<=32&&m>=8&&m<=63&&p.length>=14+n+m){
+  const decode=b=>new TextDecoder().decode(new Uint8Array(b)).replace(/\x00+$/,'')
+  $('#ssid').textContent='Wi-Fi · '+decode(p.slice(14,14+n))
+  $('#key').textContent=decode(p.slice(14+n,14+n+m))
+ }
+}
+async function endLive(){
+ const state=live
+ if(!state||state.ending)return
+ state.ending=true;$('#end').disabled=true
+ let msg='Stop command sent. Check the hotspot closes.'
+ try{await state.pending;await state.writer.writeValueWithoutResponse(packet(65,[2,1,21,1]))}
+ catch{msg='Stop failed. Switch off the glasses.'}
+ if(live===state){clearLive(msg);controls(true);say('Photo controls ready.')}
+}
+$('#end').onclick=endLive
+$('#live').onclick=async()=>{
+ if(!tx||live)return
+ const state=live={writer:tx,seconds:0}
+ controls(true,true);$('#end').disabled=false;$('#session').hidden=false
+ $('#video').textContent='Requesting a two-minute live preview…';showUrls()
+ say('Photos paused during video.')
+ state.limit=setTimeout(endLive,120000)
+ async function send(cmd,bytes){
+  if(live!==state||state.ending)return
+  try{await (state.pending=state.writer.writeValueWithoutResponse(packet(cmd,bytes)))}
+  catch{if(live===state)await endLive()}
+ }
+ await send(65,[2,1,20,2])
+ if(live!==state||state.ending)return
+ state.timer=setInterval(async()=>{
+  if(state.busy||state.ending)return
+  state.busy=true
+  state.seconds++
+  if(state.seconds%5===0)await send(69,[4,1])
+  if(!$('#ip').value&&state.seconds<=40)await send(65,[2,3])
+  if(state.seconds===12&&!state.reply&&live===state)$('#video').textContent='No live acknowledgement. Check Wi-Fi for a new glasses hotspot. If absent, stop the test.'
+  state.busy=false
+ },1000)
+}
 $('#read').onclick=()=>run(1,true)
 $('#one').onclick=()=>run(1);$('#three').onclick=()=>run(3)
-$('#stop').onclick=()=>reset('Disconnected. Preview cleared.')
-window.onpagehide=()=>reset('Disconnected.')
+$('#stop').onclick=async()=>{if(live)await endLive();if(!live)reset('Disconnected. Preview cleared.')}
+window.onpagehide=()=>{if(live)live.writer.writeValueWithoutResponse(packet(65,[2,1,21,1])).catch(()=>{});reset('Disconnected.')}
 if(!navigator.bluetooth){controls(false,true);say('Web Bluetooth unavailable. Use desktop Chrome on your Mac.')}
 else say('Ready to connect. No laptop webcam required.')
 </script></html>
