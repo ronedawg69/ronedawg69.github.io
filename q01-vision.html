@@ -15,10 +15,13 @@ button{font:inherit;border-radius:40px;background:#e6c78e;border:1px solid #e6c7
 pre{white-space:pre-wrap;overflow-wrap:anywhere}input:not([type]){padding:10px}button:disabled{color:#898e83;border-color:#454b41;background:transparent;cursor:default}
 footer{margin-bottom:24px}output{display:block;margin:18px 0;color:#d7e9ce}
 </style>
-<nav><a href="projects.html">← PROJECT ROOMS</a>04 / CAMERA TEST V4</nav>
+<nav><a href="projects.html">← PROJECT ROOMS</a>04 / CAMERA TEST V5</nav>
 <h1>Q01 Vision</h1>
-<p>Open in Chrome on your Mac. Switch off Bluetooth on your phone temporarily, wake your glasses and choose your Q01. Choose live video or the photo test below.</p>
-<section><button id="pair">Connect glasses</button><button id="live" disabled>Start live video</button><button id="end" disabled>Stop video</button></section>
+<p>Open in Chrome on your Mac. Switch off Bluetooth on your phone temporarily, wake your glasses and choose your Q01. Aim at an object and slowly turn your head during the preview.</p>
+<section><button id="pair">Connect glasses</button><button id="preview" disabled>Start browser preview</button><button id="halt" disabled>Stop preview</button></section>
+<p>Bluetooth snapshots · up to 15 shots or 30 seconds. The glasses may save each shot. Use with consent. Stop disconnects the glasses.</p>
+<output id="rate">No installation or Wi-Fi change needed.</output>
+<details id="advanced"><summary>Optional Wi-Fi video test with VLC</summary><section><button id="live" disabled>Start live video</button><button id="end" disabled>Stop video</button></section>
 <output id="video" aria-live="polite">Video plays in VLC on your Mac. Use a private setting with consent.</output>
 <div id="session" hidden>
 <p>Keep this tab open. Join the glasses’ Wi-Fi on your Mac. Internet may disconnect. The local stream could include audio. Stop before closing this page.</p>
@@ -27,7 +30,7 @@ footer{margin-bottom:24px}output{display:block;margin:18px 0;color:#d7e9ce}
 <input id="ip" placeholder="Glasses’ local IPv4" aria-label="Glasses’ local IPv4"><pre id="urls"></pre>
 </div>
 <details><summary>Video test instructions</summary><p>Install <a href="https://www.videolan.org/vlc/download-macosx.html" target="_blank" rel="noopener">VLC for Mac</a> before starting. Watch for smooth movement in VLC. A Bluetooth reply alone does not confirm video. Stop video here within two minutes, then rejoin your usual Wi-Fi. If Bluetooth drops, turn the glasses off to end the hotspot.</p></details>
-<h2>Still photos</h2><figure></figure>
+</details><figure></figure>
 <footer><span id="count">0 FRAMES</span><span id="info">BLUETOOTH · STILL IMAGES</span></footer>
 <section><button id="one" disabled>Take one</button><button id="three" disabled>Take three</button><button id="read" disabled>Read latest</button><button id="stop" disabled>Disconnect</button></section>
 <label><input id="manual" type="checkbox"> Use the glasses’ shutter button instead</label>
@@ -39,13 +42,19 @@ const $=s=>document.querySelector(s), say=t=>$('#photos').textContent=t
 const uuid=n=>'de5bf72'+n+'-d711-4e47-af26-65e3012a5dc7'
 let dev,tx,seq=0,buf=[],ready,frame,url,total=0,last
 function controls(connected,busy=false){
- $('#live').disabled=!connected||busy
+ $('#preview').disabled=$('#live').disabled=!connected||busy
  $('#manual').disabled=busy
  $('#pair').disabled=connected||busy
  $('#read').disabled=$('#one').disabled=$('#three').disabled=!connected||busy
  $('#stop').disabled=!connected
 }
+let preview=null
+function finishPreview(){
+ if(!preview)return
+ clearTimeout(preview.timer);preview=null;$('#halt').disabled=true
+}
 function reset(msg){
+ finishPreview()
  clearLive(live?'Bluetooth lost. Power off the glasses to ensure video stops.':'Video idle.')
  codes=[];notifications=reports=blocks=0;stats();seq++;const old=dev;dev=tx=ready=frame=last=null;buf=[];total=0
  if(old?.gatt.connected)old.gatt.disconnect()
@@ -123,7 +132,20 @@ $('#pair').onclick=async()=>{
  }catch(e){if(seq===id)reset('Connection failed. '+e.message)}
 }
 const delay=ms=>new Promise(r=>setTimeout(r,ms))
-async function run(n,direct=false){
+function haltPreview(){
+ if(preview)reset('Preview stopped. Reconnect for another test.')
+}
+$('#halt').onclick=haltPreview
+document.addEventListener('visibilitychange',()=>{if(document.hidden)haltPreview()})
+$('#preview').onclick=()=>{
+ if(!tx||live||preview)return
+ $('#advanced').open=false
+ $('#halt').disabled=false
+ $('#rate').textContent='Waiting for the first Bluetooth photo…'
+ preview={start:performance.now(),timer:setTimeout(haltPreview,30000),changes:0}
+ return run(15,false,true)
+}
+async function run(n,direct=false,loop=false){
  const id=seq;controls(true,true)
  try{
   for(let k=1;k<=n;k++){
@@ -133,7 +155,7 @@ async function run(n,direct=false){
    if(direct){blocks=0;stats()}
    else{
    codes=[];notifications=reports=blocks=0;stats()
-   const manual=$('#manual').checked
+   const manual=!loop&&$('#manual').checked
    await tx.writeValueWithoutResponse(packet(65,[2,1,6,2,2]))
    await delay(250)
    if(id!==seq)return
@@ -141,7 +163,7 @@ async function run(n,direct=false){
    else{
     await tx.writeValueWithoutResponse(packet(65,[2,1,1]))
    }
-   if(!await Promise.race([signal,delay(manual?15000:6500)]))throw Error('No photo-ready event. '+ 'If you took a photo, select Read latest.')
+   if(!await Promise.race([signal,delay(loop?1500:manual?15000:6500)])&&!loop)throw Error('No photo-ready event. '+ 'If you took a photo, select Read latest.')
    await delay(250)
    if(id!==seq)return
    }
@@ -159,10 +181,16 @@ async function run(n,direct=false){
    $('#count').textContent=total+' FRAME'+(total===1?'':'S')
    $('#info').textContent=img.naturalWidth+' × '+img.naturalHeight+' · '+((performance.now()-start)/1000).toFixed(1)+' s'
    say(direct?(same?'Same JPEG as before.':'Thumbnail received. It may be an older image.'):same?'Identical to previous JPEG.':k<n?'Move to another object now.':'Picture received. Check that it matches your view.')
-   if(k<n)await delay(2500)
+   if(loop){
+    if(k>1&&!same)preview.changes++
+    const elapsed=(performance.now()-preview.start)/1000
+    $('#rate').textContent=k+' received · '+preview.changes+' JPEG changes · '+(k/Math.max(elapsed,.001)).toFixed(2)+' images/s'
+    say(k===n?'Preview complete.':same?'Repeated image. Checking for a new frame…':'Preview running. Check that the view follows your movement.')
+    if(k<n)await delay(250)
+   }else if(k<n)await delay(2500)
   }
  }catch(e){if(id===seq)say(e.message)}
- finally{if(id===seq){ready=frame=null;controls(true)}}
+ finally{if(id===seq){if(loop)finishPreview();ready=frame=null;controls(true)}}
 }
 // CyanBridge HeyCyanCommands: hotspot live mode, local address and keepalive.
 let live=null
