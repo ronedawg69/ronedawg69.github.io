@@ -423,3 +423,11 @@ The Worker requires two Cloudflare [secrets](https://developers.cloudflare.com/w
 Client controls stop after 60 seconds, limit image sends and cap requested response length at 128 tokens. One setup per 30 seconds per warm isolate is a best-effort cooldown, not a global quota or guaranteed cost cap. No automatic reconnect. End closes WebRTC and stops capture. Remove the key binding or revoke the project key to prevent new paid calls. Do not share the passphrase. Test with fixtures only unless a paid call is deliberately started.
 
 Checked [WebRTC](https://developers.openai.com/api/docs/guides/realtime-webrtc), [Realtime mini modalities](https://developers.openai.com/api/docs/models/gpt-realtime-mini), [image events](https://developers.openai.com/api/docs/guides/realtime-conversations), [data controls](https://developers.openai.com/api/docs/guides/your-data) and [Worker Web Crypto](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/).
+
+## Q01 V11 · 27 December 2026
+
+Cloudflare production 76b2f41a. Gemini is the default. GitHub does not redeploy the Worker. Set GEMINI_API_KEY and the separate Q01_PASS via Cloudflare encrypted secrets. OpenAI requires its own separate key. Never commit any values.
+
+One short-lived single-use credential per authorised Gemini session. Ten-second per-isolate cooldown, no caching or automatic call retries, client cutoff at 60 seconds. Use End to stop, remove the binding to prevent new sessions. Quotas apply and this is not a guaranteed spend cap. No billing enabled for Gemini at deployment. Chrome sends audio and only selected JPEGs directly to Google. The optional automatic mode sends up to six stills without review until stopped, tab hidden, or call ended. The glasses may save photos. No local recording in the app. Avoid private or company data. Free-tier processing may include product improvement. No guarantee of immediate provider deletion.
+
+Checked [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing), [Live API](https://ai.google.dev/gemini-api/docs/live-api/capabilities) and [ephemeral credentials](https://ai.google.dev/gemini-api/docs/live-api/ephemeral-tokens). Mock checks passed. The owner tests the physical headset and provider session privately.
