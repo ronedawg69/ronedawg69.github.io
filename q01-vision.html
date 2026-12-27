@@ -15,15 +15,16 @@ button{font:inherit;border-radius:40px;background:#e6c78e;border:1px solid #e6c7
 button:disabled{color:#898e83;border-color:#454b41;background:transparent;cursor:default}
 footer{margin-bottom:24px}output{display:block;margin:18px 0;color:#d7e9ce}
 </style>
-<nav><a href="projects.html">← PROJECT ROOMS</a>04 / CAMERA TEST</nav>
+<nav><a href="projects.html">← PROJECT ROOMS</a>04 / CAMERA TEST V2</nav>
 <h1>Q01 Vision</h1>
 <p>Open in Chrome on your Mac. Switch off Bluetooth on your phone temporarily, wake your glasses and choose your Q01. Aim at an object, then move to a different one between shots.</p>
 <figure></figure>
 <footer><span id="count">0 FRAMES</span><span id="info">BLUETOOTH · STILL IMAGES</span></footer>
 <section><button id="pair">Connect glasses</button><button id="one" disabled>Take one</button><button id="three" disabled>Take three</button><button id="stop" disabled>Disconnect</button></section>
-<output aria-live="polite"></output>
+<label><input id="manual" type="checkbox"> Use the glasses’ shutter button instead</label>
+<output aria-live="polite"></output><small id="diag"></small>
 <p>Only capture with consent. This page keeps the latest image in memory and sends nothing to AI. The glasses may save photos. Disconnect to clear the preview.</p>
-<details><summary>What does this test prove?</summary><p>Three changing frames show repeated capture, not continuous video. Identical frames could mean a cached image. A timeout may indicate a different firmware protocol. This experiment uses the <a href="https://github.com/pepebot-space/nisaetus">Nisaetus</a> Bluetooth sequence.</p></details>
+<details><summary>What does this test prove?</summary><p>Three changing frames show repeated capture, not continuous video. Identical frames could mean a cached image. A timeout may indicate a different firmware protocol. This experiment uses the <a href="https://github.com/pepebot-space/nisaetus">Nisaetus</a> framing and <a href="https://github.com/FerSaiyan/Alternative-HeyCyan-App-and-SDK">CyanBridge</a> packet sequence.</p></details>
 <script>
 const $=s=>document.querySelector(s), say=t=>$('output').textContent=t
 const uuid=n=>'de5bf72'+n+'-d711-4e47-af26-65e3012a5dc7'
@@ -45,19 +46,53 @@ function packet(cmd,data=[]){
  for(const b of data){crc^=b;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?40961:0)}
  return new Uint8Array([188,cmd,data.length,0,crc&255,crc>>>8,...data])
 }
+let reports=0,blocks=0,notifications=0
+function stats(){
+ $('#diag').textContent='Notifications '+notifications+' · Events '+reports+' · Image packets '+blocks
+}
 function receive(v){
+ notifications++;stats()
  buf.push(...new Uint8Array(v.buffer,v.byteOffset,v.byteLength))
  while(buf.length>=6){
   if(buf[0]!==188){buf.shift();continue}
   const size=6+buf[2]+256*buf[3]
   if(buf.length<size)return
   const p=buf.splice(0,size)
-  if(p[1]===115)ready?.()
+  if(p[1]===115){
+   reports++;stats()
+   if(p[6]===2||p[12]===2)ready?.(true)
+  }
   if(p[1]===253){
-   const i=p.findIndex((b,k)=>k>=6&&b===255&&p[k+1]===216)
-   if(i>=0)frame?.(new Uint8Array(p.slice(i)))
+   blocks++;stats()
+   frame?.(p)
   }
  }
+}
+// Request each thumbnail block separately. Never display a partial image.
+async function downloadPhoto(id){
+ const pieces=[]
+ let expected=0,bytes=0
+ const deadline=performance.now()+30000
+ for(let i=0;i===0||i<expected;i++){
+  if(seq!==id||performance.now()>deadline)throw Error('Transfer stopped or exceeded 30 seconds.')
+  say('Reading packet '+(i+1)+(expected?' of '+expected:'')+'…')
+  const reply=new Promise(resolve=>frame=p=>{
+   if(p.length<11||(p[9]+256*p[10])>=i)resolve(p)
+  })
+  await tx.writeValueWithoutResponse(packet(253,[1,i&255,i>>>8]))
+  const p=await Promise.race([reply,delay(4000)])
+  if(!p)throw Error('Shutter event received. No reply for packet '+(i+1)+'.')
+  if(p.length<=11)throw Error('Empty image packet.')
+  const total=p[7]+256*p[8],index=p[9]+256*p[10]
+  if(!total||total>4096||index!==i||(i&&total!==expected))throw Error('Inconsistent packet number or count.')
+  expected=total
+  bytes+=p.length-11
+  if(bytes>4194304)throw Error('Image exceeds 4 MB.')
+  pieces.push(new Uint8Array(p.slice(11)))
+ }
+ const data=new Uint8Array(await new Blob(pieces).arrayBuffer())
+ if(data[0]!==255||data[1]!==216||data[bytes-2]!==255||data[bytes-1]!==217)throw Error('Transfer finished without a complete JPEG.')
+ return data
 }
 $('#pair').onclick=async()=>{
  controls(false,true);say('Choose your Q01 in the Bluetooth window.')
@@ -82,14 +117,20 @@ async function run(n){
    if(id!==seq)return
    say('Requesting photo '+k+' of '+n+'…')
    const start=performance.now(),signal=new Promise(r=>ready=r)
-   await tx.writeValueWithoutResponse(packet(65,[2,1,6,2,2,2]))
-   await Promise.race([signal,delay(5000)]);await delay(500)
+   notifications=reports=blocks=0;stats()
+   const manual=$('#manual').checked
+   if(manual)say('Press the glasses’ photo button once now.')
+   else{
+    await tx.writeValueWithoutResponse(packet(65,[2,1,6,2,2]))
+    await delay(250)
+    if(id!==seq)return
+    await tx.writeValueWithoutResponse(packet(65,[2,1,1]))
+   }
+   if(!await Promise.race([signal,delay(manual?15000:6500)]))throw Error('No photo-ready event. '+(manual?'Check the notification counts.':'Try the shutter button option.'))
+   await delay(250)
    if(id!==seq)return
-   const jpeg=new Promise(r=>frame=r)
-   await tx.writeValueWithoutResponse(packet(253))
-   const data=await Promise.race([jpeg,delay(15000)])
+   const data=await downloadPhoto(id)
    if(id!==seq)return
-   if(!data)throw Error('No JPEG received. Reconnect and try one shot.')
    const img=new Image(),next=URL.createObjectURL(new Blob([data],{type:'image/jpeg'}))
    img.src=next
    try{await img.decode()}catch(e){URL.revokeObjectURL(next);throw Error('Invalid image received.')}
