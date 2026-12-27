@@ -15,8 +15,124 @@ button{font:inherit;border-radius:40px;background:#e6c78e;border:1px solid #e6c7
 pre{white-space:pre-wrap;overflow-wrap:anywhere}input:not([type]){padding:10px}button:disabled{color:#898e83;border-color:#454b41;background:transparent;cursor:default}
 footer{margin-bottom:24px}output{display:block;margin:18px 0;color:#d7e9ce}
 </style>
-<nav><a href="projects.html">← PROJECT ROOMS</a>04 / CAMERA TEST V8</nav>
+<nav><a href="projects.html">← PROJECT ROOMS</a>04 / VOICE TEST V9</nav>
 <h1>Q01 Vision</h1>
+<section id="voice"><h2>Voice only · 60 seconds</h2></section>
+<p>Keep normal Wi-Fi connected. Select Q01 for both Mac Sound devices. No glasses hotspot, camera or video command required. Only run scripts if your workplace permits them.</p>
+<button id="voiceCopy">Copy voice command</button>
+<details><summary>Review voice command</summary><textarea readonly id="voiceCommand" spellcheck="false" style="width:95%;height:230px">(
+  read -rs 'OPENAI_API_KEY?OpenAI API key (hidden, paste then Return): ' &lt;/dev/tty || exit 1
+  echo
+  export OPENAI_API_KEY
+  /usr/bin/perl &lt;&lt;'Q01_VOICE'
+use strict;
+use warnings;
+use IO::Socket::INET;
+use IPC::Open2;
+$|=1;
+my $key=delete $ENV{OPENAI_API_KEY};
+die "Check API key format\n" unless $key =~ /\Ask-[a-zA-Z0-9_-]{20,}\z/;
+open my $rng,'&lt;','/dev/urandom' or die;
+read($rng,my $random,16)==16 or die;
+my $path='/'.unpack('H*',$random);
+my $server=IO::Socket::INET->new(LocalAddr=>'127.0.0.1',LocalPort=>0,Listen=>4,Proto=>'tcp') or die "Local server unavailable";
+my $origin='http://127.0.0.1:'.$server->sockport;
+my $url=$origin.$path;
+my $page=do{local $/;&lt;DATA>};
+print "Open in Chrome: $url\nWaiting up to 3 minutes for Start. Control-C cancels setup.\n";
+alarm 180;
+system('/usr/bin/open','-a','Google Chrome',$url) if $^O eq 'darwin';
+my $headers="Connection: close\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src blob:; frame-ancestors 'none'\r\n";
+while(my $c=$server->accept){
+ my $line=&lt;$c> // next;
+ my %h;
+ while(my $v=&lt;$c>){last if $v eq "\r\n";$h{lc $1}=$2 if $v=~/^([^:]+):[ ]*([^\r\n]+)/}
+ my $len=$h{'content-length'}//0;
+ if(($h{host}//'') eq substr($origin,7)){
+  if($line eq "GET $path HTTP/1.1\r\n"){
+   print $c "HTTP/1.1 200 OK\r\n",$headers,"Content-Type: text/html; charset=utf-8\r\n\r\n",$page;
+   close $c;next;
+  }
+  if($line eq "POST $path HTTP/1.1\r\n" &amp;&amp; ($h{origin}//'') eq $origin &amp;&amp; ($h{'content-type'}//'') eq 'application/sdp' &amp;&amp; $len=~/^\d+$/ &amp;&amp; $len>0 &amp;&amp; $len&lt;=65536){
+   my $sdp='';while(length($sdp)&lt;$len){read($c,my $part,$len-length($sdp)) or die;$sdp.=$part}
+   die 'Invalid offer' unless $sdp=~/^v=0/ &amp;&amp; $sdp=~/^m=audio/m &amp;&amp; $sdp!~/^m=video/m;
+   close $server;
+   my $config='{"type":"realtime","model":"gpt-realtime-mini","instructions":"You are a voice-only headset test. Keep answers under two short sentences. You have no camera access.","max_output_tokens":128,"audio":{"output":{"voice":"marin"}}}';
+   my $pid=open2(my $out,my $in,'/usr/bin/curl','-q','-sS','--max-time','20','-H','@-','--form-string',"sdp=$sdp",'--form-string',"session=$config",'-w',"\n%{http_code}",'https://api.openai.com/v1/realtime/calls');
+   print $in "Authorization: Bearer $key\n";close $in;undef $key;
+   my $answer=do{local $/;&lt;$out>} // '';waitpid($pid,0);
+   my $code=$answer=~s/\n(\d{3})\z//?$1:'000';
+   my $ok=$code=~/^2/ &amp;&amp; $answer=~/^v=0/;
+   my $error=$code eq '401'?'API key rejected.':$code eq '429'?'Check API credits and rate limits.':$code eq '000'?'Check internet access.':"API status $code. Check project permissions and model access.";
+   print $c ($ok?"HTTP/1.1 200 OK\r\n":"HTTP/1.1 502 Bad Gateway\r\n"),$headers,"Content-Type: text/plain\r\n\r\n",($ok?$answer:$error);
+   close $c;last;
+  }
+ }
+ print $c "HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n";close $c;
+}
+__DATA__
+&lt;!doctype html>&lt;meta charset="utf-8">&lt;title>Q01 · Voice check&lt;/title>
+&lt;style>body{background:#121613;color:#eee;font:18px/1.6 system-ui;margin:8vh auto;padding:1em;max-width:620px}button{padding:14px 20px;margin:6px;border-radius:30px;background:#d9eabb;font:inherit}button:disabled{opacity:.45}output{display:block;color:#ecd198}meter{width:100%}&lt;/style>
+&lt;h1>Q01 · Voice check&lt;/h1>
+&lt;p>Choose Q01 for both input and output in Mac Sound settings. Check the mic label and listen for a soft tone. Use a private space.&lt;/p>
+&lt;button id="check">Check audio locally&lt;/button>&lt;meter min="0" max="1" value="0">&lt;/meter>
+&lt;p id="mic">&lt;/p>&lt;output>Ready. No camera access.&lt;/output>
+&lt;p>Start sends microphone audio to OpenAI and incurs API charges. One call, up to 60 seconds. The voice is AI-generated.&lt;/p>
+&lt;button id="start" disabled>Start paid test&lt;/button>&lt;button id="end" disabled>End&lt;/button>&lt;audio autoplay controls>&lt;/audio>
+&lt;script>
+const $=s=>document.querySelector(s),say=t=>$('output').textContent=t
+let pc,stream,ctx,timer,tick,done=false,channel
+const audio=$('audio'),abort=new AbortController()
+function end(msg){
+ if(done)return
+ done=true;clearTimeout(timer);clearInterval(tick);abort.abort()
+ stream?.getTracks().forEach(t=>t.stop());pc?.close();ctx?.close();audio.srcObject=null
+ $('meter').value=0;document.querySelectorAll('button').forEach(b=>b.disabled=true)
+ say(msg+' Run the Terminal command again for another test.')
+}
+$('#check').onclick=async()=>{
+ $('#check').disabled=true;$('#end').disabled=false
+ try{
+  ctx=new AudioContext();await ctx.resume()
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true},video:false})
+  if(done){stream.getTracks().forEach(t=>t.stop());return}
+  $('#mic').textContent='Microphone · '+stream.getAudioTracks()[0].label
+  const tone=ctx.createOscillator(),gain=ctx.createGain(),meter=ctx.createAnalyser()
+  gain.gain.value=.025;tone.connect(gain).connect(ctx.destination);tone.start();tone.stop(ctx.currentTime+.4)
+  ctx.createMediaStreamSource(stream).connect(meter)
+  const data=new Uint8Array(256)
+  function level(){if(done)return;meter.getByteTimeDomainData(data);$('meter').value=Math.max(...data.map(x=>Math.abs(x-128)))/60;requestAnimationFrame(level)}
+  level();say('Speak and check the meter. If the wrong mic is shown, end the test.')
+  $('#start').disabled=false;timer=setTimeout(()=>end('Local check expired.'),90000)
+ }catch(e){end(e.message)}
+}
+$('#start').onclick=async()=>{
+ $('#start').disabled=true;clearTimeout(timer);say('Connecting…')
+ const until=Date.now()+60000
+ timer=setTimeout(()=>end('Time limit reached.'),60000)
+ try{
+  pc=new RTCPeerConnection()
+  pc.ontrack=e=>{audio.srcObject=e.streams[0]||new MediaStream([e.track]);audio.play().catch(()=>say('Press play on the audio controls.'))}
+  pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')end('Connection failed.')}
+  channel=pc.createDataChannel('oai-events')
+  channel.onopen=()=>{say('Listening. Ask a question.');tick=setInterval(()=>{const n=Math.ceil((until-Date.now())/1000);if(n&lt;=0)end('Time limit reached.');else document.title=n+'s · Q01'},500)}
+  channel.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='error'||m.response?.status==='failed')end('OpenAI session error. Check API access.')}
+  pc.addTrack(stream.getAudioTracks()[0],stream)
+  const offer=await pc.createOffer();await pc.setLocalDescription(offer)
+  const res=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/sdp'},body:offer.sdp,signal:abort.signal})
+  const answer=await res.text()
+  if(!res.ok)throw Error(answer)
+  await pc.setRemoteDescription({type:'answer',sdp:answer})
+ }catch(e){end(e.message)}
+}
+$('#end').onclick=()=>end('Stopped.')
+window.onpagehide=()=>end('Stopped.')
+&lt;/script>
+Q01_VOICE
+)</textarea></details>
+<p>Paste into a fresh Mac Terminal (zsh) and press Return. Wait for the hidden API key prompt, then paste the key from secure storage and press Return. Never paste the key into a webpage or chat.</p>
+<p>In the local Chrome tab select Check audio locally. Only Start paid test sends audio to OpenAI. End stops the call. One attempt per command. No recording by this page. API charges apply and OpenAI may retain abuse-monitoring logs for up to 30 days.</p>
+<hr><h2>Camera tests</h2>
 <p>Open in Chrome on your Mac. Switch off Bluetooth on your phone temporarily, wake your glasses and choose your Q01. Aim at an object and slowly turn your head during the preview.</p>
 <section><button id="pair">Connect glasses</button><button id="preview" disabled>Start browser preview</button><button id="halt" disabled>Stop preview</button></section>
 <p>Bluetooth snapshots · up to 15 shots or 30 seconds. The glasses may save each shot. Use with consent. Stop disconnects the glasses.</p>
@@ -241,6 +357,10 @@ Q01_LOCAL_PLAYER</textarea></details>
 <details><summary>What does this test prove?</summary><p>Three changing frames show repeated capture, not continuous video. Identical frames could mean a cached image. A timeout may indicate a different firmware protocol. This experiment uses the <a href="https://github.com/pepebot-space/nisaetus">Nisaetus</a> framing and <a href="https://github.com/FerSaiyan/Alternative-HeyCyan-App-and-SDK">CyanBridge</a> packet sequence.</p></details>
 <script>
 const $=s=>document.querySelector(s), say=t=>{$('#photos').textContent=t;if(preview)$('#rate').textContent=t}
+$('#voiceCopy').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('#voiceCommand').value);$('#voiceCopy').textContent='Copied · Voice only'}
+ catch{$('#voiceCommand').parentElement.open=true;$('#voiceCommand').select();$('#voiceCopy').textContent='Press ⌘C to copy selected command'}
+}
 const uuid=n=>'de5bf72'+n+'-d711-4e47-af26-65e3012a5dc7'
 let dev,tx,seq=0,buf=[],ready,frame,url,total=0,last
 function controls(connected,busy=false){

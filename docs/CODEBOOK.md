@@ -407,3 +407,9 @@ Opening `/api/dashboard` verifies a direct data reply. A successful dashboard se
 ### Google Health sleep and private Worker (2026-12-01)
 
 Google documents a read-only sleep scope and a reconciled stream that identifies the main sleep session. The sleep summary provides minutes asleep. The Fitbit app's Sleep Score was not verified as an API field. Cloudflare documents owner-restricted access on a separate Worker and authenticated identity via the Worker context. See the [sleep guide](https://developers.google.com/health/data-types/sleep), [scopes](https://developers.google.com/health/scopes), and [Cloudflare Worker Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/).
+
+## Q01 voice check · 27 December 2026
+
+The local Mac helper exchanges one audio-only WebRTC offer with OpenAI using a hidden Terminal prompt and a child process environment variable. The browser never receives the long-lived API key. The local meter and tone use no API. Starting the paid test shares connection metadata and microphone audio directly with OpenAI. No camera, local recordings, response cache, automatic retries or new billing configuration. The helper accepts one call per launch. The client closes after 60 seconds or End, with up to 128 output tokens per response. This limits usage, not a guaranteed monetary cap. Use a private setting. Default abuse monitoring may retain data for up to 30 days.
+
+Checked [WebRTC](https://developers.openai.com/api/docs/guides/realtime-webrtc), [model](https://developers.openai.com/api/docs/models/gpt-realtime-mini) and [data controls](https://developers.openai.com/api/docs/guides/your-data).
