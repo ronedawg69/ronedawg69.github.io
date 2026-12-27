@@ -15,13 +15,13 @@ button{font:inherit;border-radius:40px;background:#e6c78e;border:1px solid #e6c7
 pre{white-space:pre-wrap;overflow-wrap:anywhere}input:not([type]){padding:10px}button:disabled{color:#898e83;border-color:#454b41;background:transparent;cursor:default}
 footer{margin-bottom:24px}output{display:block;margin:18px 0;color:#d7e9ce}
 </style>
-<nav><a href="projects.html">← PROJECT ROOMS</a>04 / CAMERA TEST V5</nav>
+<nav><a href="projects.html">← PROJECT ROOMS</a>04 / CAMERA TEST V6</nav>
 <h1>Q01 Vision</h1>
 <p>Open in Chrome on your Mac. Switch off Bluetooth on your phone temporarily, wake your glasses and choose your Q01. Aim at an object and slowly turn your head during the preview.</p>
 <section><button id="pair">Connect glasses</button><button id="preview" disabled>Start browser preview</button><button id="halt" disabled>Stop preview</button></section>
 <p>Bluetooth snapshots · up to 15 shots or 30 seconds. The glasses may save each shot. Use with consent. Stop disconnects the glasses.</p>
 <output id="rate">No installation or Wi-Fi change needed.</output>
-<details id="advanced"><summary>Optional Wi-Fi video test with VLC</summary><section><button id="live" disabled>Start live video</button><button id="end" disabled>Stop video</button></section>
+<small id="metrics"></small><details id="advanced"><summary>Optional Wi-Fi video test with VLC</summary><section><button id="live" disabled>Start live video</button><button id="end" disabled>Stop video</button></section>
 <output id="video" aria-live="polite">Video plays in VLC on your Mac. Use a private setting with consent.</output>
 <div id="session" hidden>
 <p>Keep this tab open. Join the glasses’ Wi-Fi on your Mac. Internet may disconnect. The local stream could include audio. Stop before closing this page.</p>
@@ -38,7 +38,7 @@ footer{margin-bottom:24px}output{display:block;margin:18px 0;color:#d7e9ce}
 <p>Only capture with consent. This page keeps the latest image in memory and sends nothing to AI. The glasses may save photos. Disconnect to clear the preview.</p>
 <details><summary>What does this test prove?</summary><p>Three changing frames show repeated capture, not continuous video. Identical frames could mean a cached image. A timeout may indicate a different firmware protocol. This experiment uses the <a href="https://github.com/pepebot-space/nisaetus">Nisaetus</a> framing and <a href="https://github.com/FerSaiyan/Alternative-HeyCyan-App-and-SDK">CyanBridge</a> packet sequence.</p></details>
 <script>
-const $=s=>document.querySelector(s), say=t=>$('#photos').textContent=t
+const $=s=>document.querySelector(s), say=t=>{$('#photos').textContent=t;if(preview)$('#rate').textContent=t}
 const uuid=n=>'de5bf72'+n+'-d711-4e47-af26-65e3012a5dc7'
 let dev,tx,seq=0,buf=[],ready,frame,url,total=0,last
 function controls(connected,busy=false){
@@ -51,9 +51,10 @@ function controls(connected,busy=false){
 let preview=null
 function finishPreview(){
  if(!preview)return
- clearTimeout(preview.timer);preview=null;$('#halt').disabled=true
+ $('#rate').textContent='Preview ended. '+$('#photos').textContent;clearTimeout(preview.timer);preview=null;$('#halt').disabled=true
 }
 function reset(msg){
+ if(preview)$('#photos').textContent=msg
  finishPreview()
  clearLive(live?'Bluetooth lost. Power off the glasses to ensure video stops.':'Video idle.')
  codes=[];notifications=reports=blocks=0;stats();seq++;const old=dev;dev=tx=ready=frame=last=null;buf=[];total=0
@@ -98,13 +99,23 @@ async function downloadPhoto(id){
  for(let i=0;i===0||i<expected;i++){
   if(seq!==id||performance.now()>deadline)throw Error('Transfer stopped or exceeded 30 seconds.')
   say('Reading packet '+(i+1)+(expected?' of '+expected:'')+'…')
-  const reply=new Promise(resolve=>frame=p=>{
+  let p
+  for(const wait of [0,400,900,1700,2500]){
+   if(wait){
+    say('Waiting '+wait+' ms to retry packet '+(i+1)+' without another shot…')
+    await delay(wait)
+   }
+   if(seq!==id||performance.now()>deadline)throw Error('Transfer stopped or timed out.')
+   const reply=new Promise(resolve=>frame=p=>{
    if(p.length<11||(p[9]+256*p[10])>=i)resolve(p)
   })
   await tx.writeValueWithoutResponse(packet(253,[1,i&255,i>>>8]))
-  const p=await Promise.race([reply,delay(4000)])
+   p=await Promise.race([reply,delay(4000)])
+   if(seq!==id)return
+   if(p&&p.length>11&&(p[7]||p[8]))break
+  }
   if(!p)throw Error('No reply for packet '+(i+1)+'.')
-  if(p.length<=11)throw Error('Empty image packet.')
+  if(p.length<=11||!(p[7]||p[8]))throw Error('Packet '+(i+1)+' still empty after 5 reads. Try Read latest.')
   const total=p[7]+256*p[8],index=p[9]+256*p[10]
   if(!total||total>4096||index!==i||(i&&total!==expected))throw Error('Inconsistent packet number or count.')
   expected=total
@@ -139,6 +150,7 @@ $('#halt').onclick=haltPreview
 document.addEventListener('visibilitychange',()=>{if(document.hidden)haltPreview()})
 $('#preview').onclick=()=>{
  if(!tx||live||preview)return
+ $('#metrics').textContent=''
  $('#advanced').open=false
  $('#halt').disabled=false
  $('#rate').textContent='Waiting for the first Bluetooth photo…'
@@ -164,7 +176,7 @@ async function run(n,direct=false,loop=false){
     await tx.writeValueWithoutResponse(packet(65,[2,1,1]))
    }
    if(!await Promise.race([signal,delay(loop?1500:manual?15000:6500)])&&!loop)throw Error('No photo-ready event. '+ 'If you took a photo, select Read latest.')
-   await delay(250)
+   await delay(loop?850:250)
    if(id!==seq)return
    }
    ready=null
@@ -184,7 +196,7 @@ async function run(n,direct=false,loop=false){
    if(loop){
     if(k>1&&!same)preview.changes++
     const elapsed=(performance.now()-preview.start)/1000
-    $('#rate').textContent=k+' received · '+preview.changes+' JPEG changes · '+(k/Math.max(elapsed,.001)).toFixed(2)+' images/s'
+    $('#metrics').textContent=k+' received · '+preview.changes+' JPEG changes · '+(k/Math.max(elapsed,.001)).toFixed(2)+' images/s'
     say(k===n?'Preview complete.':same?'Repeated image. Checking for a new frame…':'Preview running. Check that the view follows your movement.')
     if(k<n)await delay(250)
    }else if(k<n)await delay(2500)
