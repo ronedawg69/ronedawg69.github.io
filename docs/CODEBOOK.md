@@ -445,3 +445,6 @@ Sharing starts off. Optional Gemini button sharing and rapid shooting are separa
 
 ### Q01 V13 · 29 December 2026
 Cloudflare 59feb4ef adds Take & send during calls, Space outside controls, and a spoken detail request after single sends. Rapid mode skips the request. Test glasses button compares thumbnails locally for 15 seconds without issuing a shutter command. Review any unmatched photo before sending. Simulated tests passed for a changed thumbnail without an event, single sends, duplicate suppression and rapid stop. Physical shutter support and spoken responses still need a live Q01 test.
+
+### Q01 V14 · 29 December 2026
+Cloudflare a55dc6e0 restores pairing without writing thumbnail settings. Five Bluetooth steps time out individually after 12 seconds. Simulated link and notification stalls allow retry with voice still active. Hardware verification pending.
