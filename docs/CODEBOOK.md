@@ -441,3 +441,7 @@ Cloudflare production abd4a6ab. Gemini now defaults to five minutes, with one an
 Cloudflare version df973eaa was verified in Chrome on 27 December. The app listens for photo-ready notifications and reads a thumbnail without issuing a second shutter command. The device may send this event for other captures. Use Read latest if no event arrives and review the image for freshness.
 
 Sharing starts off. Optional Gemini button sharing and rapid shooting are separate. Rapid mode can share up to one image per second within the call, up to 480 for eight minutes. Hiding the tab, disconnecting or ending the call stops automatic sharing. The rate measures changed images received, not model latency. Mock checks passed on 29 December. Physical button behaviour and throughput remain unverified.
+
+
+### Q01 V13 · 29 December 2026
+Cloudflare 59feb4ef adds Take & send during calls, Space outside controls, and a spoken detail request after single sends. Rapid mode skips the request. Test glasses button compares thumbnails locally for 15 seconds without issuing a shutter command. Review any unmatched photo before sending. Simulated tests passed for a changed thumbnail without an event, single sends, duplicate suppression and rapid stop. Physical shutter support and spoken responses still need a live Q01 test.
