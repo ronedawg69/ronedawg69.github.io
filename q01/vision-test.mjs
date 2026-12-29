@@ -1,0 +1,88 @@
+// Run node q01/vision-test.mjs. Simulates Web Bluetooth, media and Gemini locally.
+import {runInNewContext} from 'node:vm'
+import assert from 'node:assert/strict'
+import worker from './worker.mjs'
+const get=async v=>(await worker.fetch(new Request('https://q01.test/?v='+v),{})).text()
+assert.ok(!(await get(16)).includes('Test live view'))
+const html=await get(17)
+assert.ok(html.includes('Test live view'))
+const script=html.split('<script>')[1].split('</script>')[0]
+async function setup(mode){
+ let now=1,id=0,n=0,stopped=false
+ const timers=new Map(),event={},ops=[],data=[],els={}
+ const timer=(fn,ms,repeat=0)=>{timers.set(++id,{fn,at:now+ms,repeat});return id}
+ const step=async duration=>{
+  const end=now+duration
+  for(;;){
+   await new Promise(resolve=>setImmediate(resolve))
+   const next=[...timers.entries()].sort((a,b)=>a[1].at-b[1].at)[0]
+   if(!next||next[1].at>end)break
+   const [key,t]=next
+   now=t.at
+   if(t.repeat)t.at+=t.repeat
+   else timers.delete(key)
+   t.fn()
+  }
+  now=end
+ }
+ const el=k=>els[k]??=( {value:k==='#model'?'gemini':'1',textContent:'',disabled:false,removeAttribute(){},pause(){},play(){},get currentTime(){return now/1000},readyState:4,videoWidth:100,videoHeight:100} )
+ const document={querySelector:el,addEventListener:(k,fn)=>event[k]=fn,createElement:()=>({
+  getContext:()=>({drawImage(){}}),
+  toDataURL:()=> 'data:image/jpeg;base64,'+Buffer.from(String(mode==='still'?0:n++)).toString('base64')
+ })}
+ const track={stop(){stopped=true},getSettings:()=>({displaySurface:mode==='window'?'window':'browser'})}
+ const navigator={bluetooth:{},mediaDevices:{async getDisplayMedia(o){
+  assert.equal(o.audio,false)
+  return {getTracks:()=>[track],getVideoTracks:()=>[track],getAudioTracks:()=>[]}
+ }}}
+ const txMock={async writeValueWithoutResponse(raw){
+  const a=Array.from(raw)
+  ops.push([a[1],...a.slice(6)])
+  if(a[1]!==253||mode==='empty')return
+  const p=[1,1,0,0,0,255,216,1,255,217]
+  test.receive(new DataView(new Uint8Array([188,253,p.length,0,0,0,...p]).buffer))
+ }}
+ const mic={enabled:true,stop(){}}
+ const ws={close(){},readyState:1,bufferedAmount:0,send:x=>{if(!JSON.parse(x).realtimeInput.audioStreamEnd)data.push([now,JSON.parse(x)])}}
+ const test=runInNewContext(script+`
+ tx=txMock;stream={getAudioTracks:()=>[mic],getTracks:()=>[mic]};dc={readyState:'open'};socket=ws;controls(true)
+ ;({receive,active:()=>!!view,end,limit:()=>sent=479})`,{
+  txMock,ws,mic,window:{},document,navigator,Blob,TextDecoder,performance:{now:()=>now},
+  setTimeout:timer,setInterval:(f,t)=>timer(f,t,t),clearInterval:k=>timers.delete(k),clearTimeout:k=>timers.delete(k),
+  createImageBitmap:async()=>({width:100,height:100,close(){}})
+ })
+ const click=name=>{const b=el('#'+name);assert.ok(!b.disabled);b.onclick()}
+ click(['tab','window'].includes(mode)?'tabVideo':'probe')
+ return {step,click,el,ops,data,ws,test,hidden(){document.hidden=true;event.visibilitychange()},stopped:()=>stopped}
+}
+for(const mode of ['still','empty','motion','tab','window','cancel','hide','limit']){
+ const {step,click,el,ops,data,ws,test,hidden,stopped}=await setup(mode)
+ if(mode==='cancel'){await step(50);click('stopView')}
+ if(['empty','still','window','cancel'].includes(mode)){
+  await step(22000);assert.equal(test.active(),false);assert.equal(data.length,0)
+  if(mode==='window')assert.ok(stopped())
+ }else{
+  await step(8000);assert.equal(data.length,0);assert.equal(el('#snap').disabled,true)
+  click('broadcast')
+  if(mode==='limit')test.limit()
+  await step(5500)
+  assert.ok(data.length>=(mode==='limit'?1:2))
+  for(let i=0;i<data.length;i++){
+   assert.equal(data[i][1].realtimeInput.video.mimeType,'image/jpeg')
+   if(i)assert.ok(data[i][0]-data[i-1][0]>=1000)
+  }
+  const count=data.length
+  ws.bufferedAmount=70000;await step(2500);assert.equal(data.length,count);ws.bufferedAmount=0
+  if(mode==='hide')hidden()
+  if(mode==='tab'){test.end('Ended');assert.ok(stopped())}
+  if(mode==='motion')click('mute')
+  if(mode==='limit')assert.equal(count,1)
+  await step(2000);assert.equal(test.active(),false);assert.equal(data.length,count)
+ }
+ if(!['tab','window'].includes(mode)){
+  assert.deepEqual(ops[0],[65,2,1,20,2])
+  assert.deepEqual(ops.at(-1),[65,2,1,21,1])
+  assert.ok(ops.every(op=>[253,69].includes(op[0])||[20,21].includes(op[3])))
+ }else assert.equal(ops.length,0)
+ console.log(mode,'passed',data.length,'frames')
+}
