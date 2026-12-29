@@ -435,3 +435,9 @@ Checked [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing), [Live A
 ## Q01 V11.2 · 27 December 2026
 
 Cloudflare production abd4a6ab. Gemini now defaults to five minutes, with one and eight minutes available. OpenAI remains at one minute. Six shared photos per session. Gemini uses sliding-window context compression, so older details can drop out. A ten-minute token expiry allows setup and a single eight-minute test. The timer is a client maximum. Service limits may interrupt it. Chrome selector and simulated timer verified, full call duration untested. See [Google session management](https://ai.google.dev/gemini-api/docs/live-api/session-management) and [token lifetimes](https://ai.google.dev/gemini-api/docs/live-api/ephemeral-tokens).
+
+## Q01 V12 · 29 December 2026
+
+Cloudflare version df973eaa was verified in Chrome on 27 December. The app listens for photo-ready notifications and reads a thumbnail without issuing a second shutter command. The device may send this event for other captures. Use Read latest if no event arrives and review the image for freshness.
+
+Sharing starts off. Optional Gemini button sharing and rapid shooting are separate. Rapid mode can share up to one image per second within the call, up to 480 for eight minutes. Hiding the tab, disconnecting or ending the call stops automatic sharing. The rate measures changed images received, not model latency. Mock checks passed on 29 December. Physical button behaviour and throughput remain unverified.
