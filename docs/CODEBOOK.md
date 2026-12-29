@@ -448,3 +448,8 @@ Cloudflare 59feb4ef adds Take & send during calls, Space outside controls, and a
 
 ### Q01 V14 · 29 December 2026
 Cloudflare a55dc6e0 restores pairing without writing thumbnail settings. Five Bluetooth steps time out individually after 12 seconds. Simulated link and notification stalls allow retry with voice still active. Hardware verification pending.
+
+### Q01 V15 · 29 December 2026
+Cloudflare 32ec09e9. Checked https://q01-assistant.ronan-d-keogh.workers.dev/?v=15-32ec09e9 in Chrome. Connect Q01, check audio, start Gemini, then choose Start photo feed. This uses automatic Bluetooth photos over the existing internet connection. Chrome cannot use the Q01 raw RTSP endpoint directly. Photos may be saved by the glasses. Get consent first. Keep the tab visible. Mute only affects audio.
+
+The feed checks the initial thumbnail locally, requests one photo at a time and sends JPEG video inputs to Gemini Live at most once per second. It skips immediate duplicates and requires a changed thumbnail to recover from a missed signal. The browser requests one spoken description, then waits for questions. Stop photo feed leaves the call running. Three consecutive misses stop capture. The counter measures outbound sends, not model receipt. Test by changing a visible object and asking what changed. Simulated JPEG transfers, missing notifications, duplicates, network backpressure, hiding the page, the image limit and voice regression checks passed locally. Hardware speed and live Gemini recognition remain unverified.
