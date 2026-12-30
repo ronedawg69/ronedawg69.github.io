@@ -86,3 +86,55 @@ for(const mode of ['still','empty','motion','tab','window','cancel','hide','limi
  }else assert.equal(ops.length,0)
  console.log(mode,'passed',data.length,'frames')
 }
+
+// Exercise discovery and the five GATT steps without hardware or a voice session.
+async function pairingTest(saved){
+ const els={},requests=[],events=[]
+ const el=k=>els[k]??={value:'gemini',removeAttribute(){}}
+ const uuid=n=>'de5bf72'+n+'-d711-4e47-af26-65e3012a5dc7'
+ const d={name:'Q01_fixture',gatt:{
+  async connect(){
+   events.push('connect')
+   return {async getPrimaryService(id){
+    events.push(id)
+    return {async getCharacteristic(c){
+     events.push(c)
+     return {addEventListener(){},async startNotifications(){events.push('ready')}}
+    }}
+   }}
+  }
+ }}
+ const bluetooth={async requestDevice(options){
+  requests.push(options)
+  if(options.filters)throw Object.assign(Error('no selection'),{name:'NotFoundError'})
+  return d
+ }}
+ if(saved)bluetooth.getDevices=async()=>[{name:'other'},d]
+ runInNewContext(script,{window:{},navigator:{bluetooth},document:{querySelector:el,addEventListener(){}},setInterval(){},clearInterval(){},setTimeout,clearTimeout})
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.equal(requests.length,0)
+ assert.equal(events.length,0)
+ assert.equal(el('#resume').hidden,!saved)
+ if(saved)await el('#resume').onclick()
+ else{
+  await el('#pair').onclick()
+  assert.equal(requests[0].filters.at(-1).services[0],uuid(8))
+  assert.match(el('#pairState').textContent,/Show all Bluetooth devices/)
+  assert.equal(el('#scanAll').disabled,false)
+  await el('#scanAll').onclick()
+  assert.equal(requests[1].acceptAllDevices,true)
+  assert.equal(requests[1].filters,undefined)
+  assert.equal(requests[1].optionalServices[0],uuid(8))
+ }
+ assert.deepEqual(events,['connect',uuid(8),uuid('a'),uuid(9),'ready'])
+ assert.equal(el('#probe').disabled,false)
+ assert.match(el('#pairState').textContent,/Q01_fixture/)
+ el('#forget').onclick()
+ assert.equal(el('#resume').hidden,false)
+ await el('#resume').onclick()
+ assert.equal(events.length,10)
+ assert.equal(requests.length,saved?0:2)
+ console.log(saved?'Saved camera passed':'Cancelled picker, broad scan and reconnect passed')
+}
+await pairingTest(true)
+await pairingTest(false)
