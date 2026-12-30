@@ -413,3 +413,43 @@ Google documents a read-only sleep scope and a reconciled stream that identifies
 The local Mac helper exchanges one audio-only WebRTC offer with OpenAI using a hidden Terminal prompt and a child process environment variable. The browser never receives the long-lived API key. The local meter and tone use no API. Starting the paid test shares connection metadata and microphone audio directly with OpenAI. No camera, local recordings, response cache, automatic retries or new billing configuration. The helper accepts one call per launch. The client closes after 60 seconds or End, with up to 128 output tokens per response. This limits usage, not a guaranteed monetary cap. Use a private setting. Default abuse monitoring may retain data for up to 30 days.
 
 Checked [WebRTC](https://developers.openai.com/api/docs/guides/realtime-webrtc), [model](https://developers.openai.com/api/docs/models/gpt-realtime-mini) and [data controls](https://developers.openai.com/api/docs/guides/your-data).
+
+## Q01 V10 · 27 December 2026
+
+The standalone q01-assistant Worker serves its own UI. It is deployed independently from this repository and Cycle Signals. The version verified in the Cloudflare dashboard was f93b02d2. Source and local mock checks are in q01/worker.mjs and q01/mock.mjs. Publishing this repository does not redeploy the Worker.
+
+The Worker requires two Cloudflare [secrets](https://developers.cloudflare.com/workers/configuration/secrets/) named OPENAI_API_KEY and Q01_PASS (a separate random passphrase of at least 20 ASCII letters and digits). Only the passphrase enters the app. No third-party analytics, camera upload on capture or storage in the app. Browser password managers may remember the passphrase. The glasses may save photos. Avoid sensitive scenes and obtain consent. The local audio check uses no model. Starting a call sends the passphrase and WebRTC offer to the Worker. Only the offer and session settings go to OpenAI using the server key. Voice and up to six explicitly selected JPEGs travel directly to OpenAI via WebRTC. Responses are uncached. OpenAI may keep abuse-monitoring logs for 30 days by default.
+
+Client controls stop after 60 seconds, limit image sends and cap requested response length at 128 tokens. One setup per 30 seconds per warm isolate is a best-effort cooldown, not a global quota or guaranteed cost cap. No automatic reconnect. End closes WebRTC and stops capture. Remove the key binding or revoke the project key to prevent new paid calls. Do not share the passphrase. Test with fixtures only unless a paid call is deliberately started.
+
+Checked [WebRTC](https://developers.openai.com/api/docs/guides/realtime-webrtc), [Realtime mini modalities](https://developers.openai.com/api/docs/models/gpt-realtime-mini), [image events](https://developers.openai.com/api/docs/guides/realtime-conversations), [data controls](https://developers.openai.com/api/docs/guides/your-data) and [Worker Web Crypto](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/).
+
+## Q01 V11 · 27 December 2026
+
+Cloudflare production 76b2f41a. Gemini is the default. GitHub does not redeploy the Worker. Set GEMINI_API_KEY and the separate Q01_PASS via Cloudflare encrypted secrets. OpenAI requires its own separate key. Never commit any values.
+
+One short-lived single-use credential per authorised Gemini session. Ten-second per-isolate cooldown, no caching or automatic call retries, client cutoff at 60 seconds. Use End to stop, remove the binding to prevent new sessions. Quotas apply and this is not a guaranteed spend cap. No billing enabled for Gemini at deployment. Chrome sends audio and only selected JPEGs directly to Google. The optional automatic mode sends up to six stills without review until stopped, tab hidden, or call ended. The glasses may save photos. No local recording in the app. Avoid private or company data. Free-tier processing may include product improvement. No guarantee of immediate provider deletion.
+
+Checked [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing), [Live API](https://ai.google.dev/gemini-api/docs/live-api/capabilities) and [ephemeral credentials](https://ai.google.dev/gemini-api/docs/live-api/ephemeral-tokens). Mock checks passed. The owner tests the physical headset and provider session privately.
+
+## Q01 V11.2 · 27 December 2026
+
+Cloudflare production abd4a6ab. Gemini now defaults to five minutes, with one and eight minutes available. OpenAI remains at one minute. Six shared photos per session. Gemini uses sliding-window context compression, so older details can drop out. A ten-minute token expiry allows setup and a single eight-minute test. The timer is a client maximum. Service limits may interrupt it. Chrome selector and simulated timer verified, full call duration untested. See [Google session management](https://ai.google.dev/gemini-api/docs/live-api/session-management) and [token lifetimes](https://ai.google.dev/gemini-api/docs/live-api/ephemeral-tokens).
+
+## Q01 V12 · 29 December 2026
+
+Cloudflare version df973eaa was verified in Chrome on 27 December. The app listens for photo-ready notifications and reads a thumbnail without issuing a second shutter command. The device may send this event for other captures. Use Read latest if no event arrives and review the image for freshness.
+
+Sharing starts off. Optional Gemini button sharing and rapid shooting are separate. Rapid mode can share up to one image per second within the call, up to 480 for eight minutes. Hiding the tab, disconnecting or ending the call stops automatic sharing. The rate measures changed images received, not model latency. Mock checks passed on 29 December. Physical button behaviour and throughput remain unverified.
+
+
+### Q01 V13 · 29 December 2026
+Cloudflare 59feb4ef adds Take & send during calls, Space outside controls, and a spoken detail request after single sends. Rapid mode skips the request. Test glasses button compares thumbnails locally for 15 seconds without issuing a shutter command. Review any unmatched photo before sending. Simulated tests passed for a changed thumbnail without an event, single sends, duplicate suppression and rapid stop. Physical shutter support and spoken responses still need a live Q01 test.
+
+### Q01 V14 · 29 December 2026
+Cloudflare a55dc6e0 restores pairing without writing thumbnail settings. Five Bluetooth steps time out individually after 12 seconds. Simulated link and notification stalls allow retry with voice still active. Hardware verification pending.
+
+### Q01 V15 · 29 December 2026
+Cloudflare 32ec09e9. Checked https://q01-assistant.ronan-d-keogh.workers.dev/?v=15-32ec09e9 in Chrome. Connect Q01, check audio, start Gemini, then choose Start photo feed. This uses automatic Bluetooth photos over the existing internet connection. Chrome cannot use the Q01 raw RTSP endpoint directly. Photos may be saved by the glasses. Get consent first. Keep the tab visible. Mute only affects audio.
+
+The feed checks the initial thumbnail locally, requests one photo at a time and sends JPEG video inputs to Gemini Live at most once per second. It skips immediate duplicates and requires a changed thumbnail to recover from a missed signal. The browser requests one spoken description, then waits for questions. Stop photo feed leaves the call running. Three consecutive misses stop capture. The counter measures outbound sends, not model receipt. Test by changing a visible object and asking what changed. Simulated JPEG transfers, missing notifications, duplicates, network backpressure, hiding the page, the image limit and voice regression checks passed locally. Hardware speed and live Gemini recognition remain unverified.
