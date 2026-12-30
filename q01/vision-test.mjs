@@ -138,3 +138,66 @@ async function pairingTest(saved){
 }
 await pairingTest(true)
 await pairingTest(false)
+
+// Simulate a hung discovery, a fresh GATT session and late callbacks.
+for(const scenario of ['recover','timeout','missing','cancel','delayed','dropped']){
+ const elements={},ops=[],pending=[],timers=new Map()
+ const el=k=>elements[k]??={value:'gemini',removeAttribute(){}}
+ const uuid=n=>'de5bf72'+n+'-d711-4e47-af26-65e3012a5dc7'
+ const service={uuid:uuid(8),async getCharacteristic(k){
+  ops.push(k);return {addEventListener(){},async startNotifications(){ops.push('ready')}}
+ }}
+ let i=0,now=0
+ const later=(fn,ms)=>{timers.set(++i,{fn,at:now+ms});return i}
+ const tick=async duration=>{
+  const until=now+duration
+  for(;;){
+   await new Promise(resolve=>setImmediate(resolve))
+   const t=[...timers].sort((a,b)=>a[1].at-b[1].at)[0]
+   if(!t||t[1].at>until)break
+   now=t[1].at;timers.delete(t[0]);t[1].fn()
+  }
+  now=until
+ }
+ const d={name:'Q01_fixture',gatt:{
+  disconnect(){ops.push('disconnect');this.connected=false;d.ongattserverdisconnected?.()},
+  async connect(){
+   ops.push('connect');this.connected=true
+   return {
+    getPrimaryService(k){
+     assert.equal(k,uuid(8));ops.push('direct')
+     return new Promise(r=>{pending.push(r);if(scenario==='delayed')later(()=>r(service),14500)})
+    },
+    async getPrimaryServices(){
+     ops.push('list')
+     if(scenario==='timeout')return new Promise(r=>pending.push(r))
+     if(scenario==='missing')return [{uuid:'unrelated'}]
+     return [{uuid:'unrelated'},service]
+    }
+   }
+  }
+ }}
+ runInNewContext(script,{window:{},navigator:{bluetooth:{async requestDevice(){ops.push('choose');return d}}},
+  document:{querySelector:el,addEventListener(){}},setInterval(){},clearInterval(){},DOMException,setTimeout:later,clearTimeout:id=>timers.delete(id)})
+ const result=el('#pair').onclick()
+ await tick(18500)
+ if(scenario==='cancel')el('#cancelPair').onclick()
+ if(scenario==='dropped'){await tick(1500);d.gatt.disconnect()}
+ await tick(58000)
+ await result
+ const before=ops.slice()
+ for(const resolve of pending)resolve(service)
+ await tick(5000)
+ assert.deepEqual(ops,before)
+ assert.equal(ops.filter(k=>k==='choose').length,1)
+ assert.equal(ops.filter(k=>k==='connect').length,['cancel','delayed'].includes(scenario)?1:2)
+ const ok=['recover','delayed'].includes(scenario)
+ assert.equal(el('#probe').disabled,!ok)
+ assert.equal(el('#cancelPair').hidden,true)
+ if(!ok)assert.equal(el('#resume').hidden,false)
+ if(scenario==='timeout')assert.match(el('#pairState').textContent,/did not finish/)
+ if(scenario==='missing')assert.match(el('#pairState').textContent,/service missing/)
+ if(scenario==='recover')assert.deepEqual(ops,['choose','connect','direct','disconnect','connect','list',uuid('a'),uuid(9),'ready'])
+ if(scenario==='dropped')assert.match(el('#pairState').textContent,/dropped/)
+ console.log('Discovery',scenario,'passed')
+}
