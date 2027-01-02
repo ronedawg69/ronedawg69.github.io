@@ -83,3 +83,17 @@ const failed = await worker.fetch(request, env, context(env.CYCLE_SIGNALS_OWNER_
 assert.equal(failed.status, 502);
 assert.doesNotMatch(await failed.text(), /provider error body/);
 console.log("PASS owner access, missing configuration, Google refresh, sleep pagination and provider failure.");
+
+// Exercise the same range calculation shipped in the private dashboard.
+const bounds = new Function("const dayMs=86400000; return " +
+  script[2].match(/function bounds\(today,period\)[\s\S]*?\n\}/)[0])();
+function checkPeriod(today, period, start, end=today) {
+  assert.deepEqual(bounds(today, period), [Date.parse(start), Date.parse(end)]);
+}
+checkPeriod("2027-01-02","2026","2026-01-01","2026-12-31");
+checkPeriod("2027-01-02","2027","2027-01-01");
+checkPeriod("2027-01-02","12m","2026-01-03");
+checkPeriod("2027-01-02","6m","2026-07-03");
+checkPeriod("2027-01-02","3m","2026-10-03");
+checkPeriod("2024-05-31","3m","2024-03-01");
+checkPeriod("2024-02-29","12m","2023-03-01");
