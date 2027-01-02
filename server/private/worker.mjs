@@ -164,7 +164,7 @@ i{display:inline-block;border-radius:3px;width:13px;height:13px}
 #detail{min-height:1.5em;font-size:13px}
 #status{font-size:12px;color:var(--muted);margin:22px 0 0;padding-top:14px;border-top:1px solid var(--line)}
 @media(max-width:740px){
-.controls{gap:5px}.switch button,select{font-size:12px;padding:5px 8px}
+.controls{gap:5px;flex-wrap:wrap}header{flex-wrap:wrap}.switch button,select{font-size:12px;padding:5px 8px}
 header{row-gap:9px}.readout{gap:10px;margin-bottom:6px}.ramp{width:100%}
 #calendar.bars .cell{height:clamp(19px,2.9vh,25px)}
 .cell.edge{border-left-width:1px}.cell.turn{border-top-width:1px}
@@ -225,7 +225,7 @@ details.explainer{max-width:820px}
 #explore [hidden]{display:none}
 </style></head><body><main>
 <nav><a href="https://ronedawg69.github.io/api-experiment.html"><svg width="28" height="18" fill="none" stroke="#9cf3c4" stroke-width="2" aria-hidden="true"><path d="M0 10h6l4-7 6 13 5-9 3 3h5"/></svg>Cycle Signals</a><div><a href="#explore">Patterns ↓</a><span>Private</span></div></nav>
-<header><h1>Sleep calendar</h1><div class="controls"><div class="switch" role="group" aria-label="Calendar style"><button id="tiles" aria-pressed="true">Heatmap</button><button id="bars" aria-pressed="false">Bars</button></div><select id="year" aria-label="Calendar year"></select></div></header>
+<header><h1>Sleep calendar</h1><div class="controls"><div class="switch" role="group" aria-label="Calendar style"><button id="tiles" aria-pressed="true">Heatmap</button><button id="bars" aria-pressed="false">Bars</button></div><select id="year" aria-label="Sleep period"></select></div></header>
 <p id="stats"></p>
 <div id="calendar"></div>
 <div class="readout"><div id="detail" aria-live="polite"></div>
@@ -237,7 +237,7 @@ details.explainer{max-width:820px}
 <p id="status" role="status">Loading full history…</p><button id="retry" hidden>Retry history</button>
 <section id="explore" aria-label="Sleep patterns" hidden>
 <div class="exhead"><div><h2>Sleep patterns</h2><p id="period"></p></div>
-<div id="range" class="switch" role="group" aria-label="Time period for charts"><button data-days="28">28 days</button><button data-days="90">90 days</button><button data-days="0">Full year</button></div></div>
+<div id="range" class="switch" role="group" aria-label="Time period for charts"><button data-days="28">28 days</button><button data-days="90">90 days</button><button data-days="0">Full period</button></div></div>
 <div class="nightline" id="night" aria-live="polite"></div>
 <div class="panels">
 <article class="panel wide" id="trend">
@@ -313,7 +313,22 @@ bands.forEach((label,i)=>{
 });
 const narrow = matchMedia("(max-width:740px)");
 const dayMs = 86400000, weekdays = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-let year = Number(today.slice(0,4)), cursor, chosen;
+let period = "12m", cursor, chosen;
+function bounds(today,period) {
+  const now=Date.parse(today);
+  if(!period.endsWith("m")){
+    const year=Number(period);
+    return [Date.UTC(year,0,1),Math.min(now,Date.UTC(year,11,31))];
+  }
+  // Exclude the matching day N months ago, clamped to that month's last day.
+  const date=new Date(now), year=date.getUTCFullYear();
+  const month=date.getUTCMonth()-parseInt(period,10);
+  const previous=Math.min(Date.UTC(year,month,date.getUTCDate()),Date.UTC(year,month+1,0));
+  return [previous+dayMs,now];
+}
+const monthId=t=>new Date(t).getUTCFullYear()*12+new Date(t).getUTCMonth();
+const monthStart=id=>Date.UTC(Math.floor(id/12),id%12,1);
+const fullDate=t=>fmt(new Date(t),{day:"numeric",month:"short",year:"numeric"});
 const axis = date => (new Date(date).getUTCDay()+6)%7;
 const iso = ms => new Date(ms).toISOString().slice(0,10);
 const yearBox = $("year");
@@ -332,32 +347,32 @@ function highlight(key) {
   $("calendar").querySelectorAll(".axis-active").forEach(el=>el.classList.remove("axis-active"));
   if(key){
     const chart=$("d"+key)?.parentElement;
-    chart?.querySelectorAll(".row"+axis(key)+",.mon"+Number(key.slice(5,7))).forEach(el=>el.classList.add("axis-active"));
+    chart?.querySelectorAll(".row"+axis(key)+",.mon"+key.slice(0,7)).forEach(el=>el.classList.add("axis-active"));
   }
 }
 function draw() {
-  const values = [], byDay = weekdays.map(()=>[]), byMonth = Array.from({length:12},()=>[]);
+  const [from,to]=bounds(today,period);
+  const firstMonth=monthId(from), limit=monthId(to)+1;
+  const values = [], byDay = weekdays.map(()=>[]), byMonth = Array.from({length:limit-firstMonth},()=>[]);
   let last;
-  for(const [key,m] of dates) if(Number(key.slice(0,4))===year) {
+  for(const [key,m] of dates) if(key>=iso(from) && key<=iso(to)) {
     values.push(m);byDay[axis(key)].push(m);
-    byMonth[Number(key.slice(5,7))-1].push(m);
+    byMonth[monthId(key)-firstMonth].push(m);
     if(!last || key>last)last=key;
   }
   const pct=values.length?Math.round(values.filter(v=>v>=480).length*100/values.length)+"%":"—";
-  $("stats").innerHTML="<b>"+mean(values)+"</b> average &nbsp; · &nbsp; <b>"+values.length+"</b> nights &nbsp; · &nbsp; <b>"+pct+"</b> at 8h+";
+  $("stats").innerHTML=fullDate(from)+" – "+fullDate(to)+" · <b>"+mean(values)+"</b> average &nbsp; · &nbsp; <b>"+values.length+"</b> nights &nbsp; · &nbsp; <b>"+pct+"</b> at 8h+";
   const work=byDay.slice(0,5).flat(), weekend=byDay.slice(5).flat();
   const low=a=>Math.round(100*a.filter(m=>m<360).length/a.length)+"%";
   $("insights").innerHTML=!cursor && work.length>=5 && weekend.length>=5 ?
     "<span><b>Average sleep</b> &nbsp; Weekdays "+mean(work)+" · Weekends "+mean(weekend)+"</span>"+
     "<span><b>Under 6h</b> &nbsp; Weekdays "+low(work)+" · Weekends "+low(weekend)+"</span>" : "";
-  // Skip only empty leading months. Keep gaps within the history visible.
-  const firstMonth=Math.max(0,byMonth.findIndex(nights=>nights.length>0));
-  const remaining=12-firstMonth, small=narrow.matches;
+  const remaining=limit-firstMonth, small=narrow.matches;
   const span=small && remaining>6 ? Math.ceil(remaining/2) : remaining;
   const container=$("calendar");
   container.replaceChildren();
-  for(let month=firstMonth;month<12;month+=span){
-    const start=Date.UTC(year,month,1), end=Date.UTC(year,Math.min(12,month+span),1);
+  for(let month=firstMonth;month<limit;month+=span){
+    const start=monthStart(month), end=monthStart(Math.min(limit,month+span));
     const origin=start-axis(start)*dayMs, cols=Math.ceil((end-origin)/(7*dayMs));
     const chart=document.createElement("div");
     chart.className="chart";
@@ -377,36 +392,35 @@ function draw() {
     for(let ms=start;ms<end;ms+=dayMs){
       const key=iso(ms), col=Math.floor((ms-origin)/(7*dayMs))+2;
       if(key.endsWith("-01")){
-        const index=Number(key.slice(5,7))-1, logged=byMonth[index];
+        const index=monthId(ms)-firstMonth, logged=byMonth[index];
         const name=fmt(new Date(ms),{month:"long"});
-        const mark=" mon"+(index+1);
+        const mark=" mon"+key.slice(0,7);
         label(name.slice(0,3),col,1,"month"+mark);
         const average=cursor?"…":mean(logged);
         const item=label(average,col,2,"month-mean"+mark+(logged.length?"":" empty"));
         item.title=name+" · "+(cursor?"Loading history":logged.length?average+" average across "+logged.length+" recorded "+(logged.length===1?"night":"nights"):"No recorded nights");
         item.setAttribute("aria-label",item.title);
       }
-      const future=key>today, m=dates.get(key);
-      const cell=document.createElement(future?"span":"button");
-      cell.className="cell "+(future?"future":m==null?"missing":"c"+band(m));
+      if(ms<from || ms>to)continue;
+      const m=dates.get(key);
+      const cell=document.createElement("button");
+      cell.className="cell "+(m==null?"missing":"c"+band(m));
       const dateNumber=Number(key.slice(-2));
       if(ms>=start+7*dayMs && dateNumber<=7)cell.classList.add("edge");
       if(ms>start && dateNumber===1 && axis(ms)!==0)cell.classList.add("turn");
-      if(!future && m!=null)paintBar(cell,m);
+      if(m!=null)paintBar(cell,m);
       cell.id="d"+key;cell.style.gridRow=axis(ms)+3;cell.style.gridColumn=col;
-      if(!future){
-        cell.setAttribute("aria-label",describe(key));
-        cell.tabIndex=key===(chosen||last||today)?0:-1;
-        cell.onpointerenter=()=>highlight(key);
-        cell.onfocus=cell.onclick=()=>{
-          container.querySelector('[tabindex="0"]')?.setAttribute("tabindex","-1");
-          cell.tabIndex=0;chosen=key;highlight(key);pinNight(key);
-        };
-        cell.onkeydown=e=>{
-          const days={ArrowLeft:-7,ArrowRight:7,ArrowUp:-1,ArrowDown:1}[e.key];
-          if(days){e.preventDefault();$("d"+iso(ms+dayMs*days))?.focus()}
-        };
-      }
+      cell.setAttribute("aria-label",describe(key));
+      cell.tabIndex=key===(chosen||last||iso(to))?0:-1;
+      cell.onpointerenter=()=>highlight(key);
+      cell.onfocus=cell.onclick=()=>{
+        container.querySelector('[tabindex="0"]')?.setAttribute("tabindex","-1");
+        cell.tabIndex=0;chosen=key;highlight(key);pinNight(key);
+      };
+      cell.onkeydown=e=>{
+        const days={ArrowLeft:-7,ArrowRight:7,ArrowUp:-1,ArrowDown:1}[e.key];
+        if(days){e.preventDefault();$("d"+iso(ms+dayMs*days))?.focus()}
+      };
       chart.append(cell);
     }
     container.append(chart);
@@ -425,12 +439,13 @@ function add(packet) {
     }
   }
   const years=[...new Set([today,...dates.keys()].map(d=>d.slice(0,4)))].sort().reverse();
-  yearBox.replaceChildren(...years.map(y=>new Option(y,y)));
-  yearBox.value=String(year);
+  yearBox.replaceChildren(...[12,6,3].map(n=>new Option("Last "+n+" months",n+"m")),
+    ...years.map(y=>new Option(y,y)));
+  yearBox.value=period;
   draw();
   $("status").textContent=(cursor?"Loading full history… · ":"")+"London wake dates · Main sleep only · White includes nights over 10h";
 }
-yearBox.onchange=()=>{year=Number(yearBox.value);chosen=null;rangeDays=0;draw()};
+yearBox.onchange=()=>{period=yearBox.value;chosen=focusDate=null;rangeDays=0;draw()};
 narrow.addEventListener("change",draw);
 let rangeDays=0, rolling=7, share=false, focusDate=null, subset=[], allRows=[], firstDay, lastDay;
 const green="#8de7c0", violet="#beacff", gold="#ffd28a", blue="#82bcff", muted="#839b9f";
@@ -638,18 +653,19 @@ function stagesChart(){
 function renderExplorer(){
   $("explore").hidden=true;
   if(cursor)return;
-  allRows=[...dates].filter(([k])=>Number(k.slice(0,4))===year).map(([key,m])=>{
+  const [from,to]=bounds(today,period);
+  allRows=[...dates].filter(([k])=>k>=iso(from)&&k<=iso(to)).map(([key,m])=>{
     const info=sessions.get(key)||{};
     return {...info,key,m,w:axis(key),t:Date.parse(key),at:info.start<720?info.start+1440:info.start};
   }).sort((a,b)=>a.t-b.t);
   if(!allRows.length)return;
   $("explore").hidden=false;
-  lastDay=year===Number(today.slice(0,4))?Date.parse(today):Date.UTC(year,11,31);
-  firstDay=rangeDays?Math.max(Date.UTC(year,0,1),lastDay-(rangeDays-1)*dayMs):allRows[0].t;
+  lastDay=to;
+  firstDay=rangeDays?Math.max(from,lastDay-(rangeDays-1)*dayMs):from;
   subset=allRows.filter(r=>r.t>=firstDay);
   if(!subset.some(r=>r.key===focusDate))focusDate=null;
   for(const button of $("range").children)button.setAttribute("aria-pressed",String(Number(button.dataset.days)===rangeDays));
-  $("period").textContent=stamp(firstDay)+" – "+stamp(lastDay)+" "+year+" · "+subset.length+" logged nights"+(subset.length?" · "+mean(subset.map(r=>r.m))+" average":"");
+  $("period").textContent=fullDate(firstDay)+" – "+fullDate(lastDay)+" · "+subset.length+" logged nights"+(subset.length?" · "+mean(subset.map(r=>r.m))+" average":"");
   document.querySelector(".panels").hidden=!subset.length;
   $("night").hidden=!subset.length;
   if(!subset.length)return;
